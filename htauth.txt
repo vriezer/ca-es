@@ -1,0 +1,20 @@
+###################################
+# http basic-auth configuration #
+###################################
+#
+# Enable http basic-auth for a specific folder.
+#
+# SetUp:
+# - This file is ment to be copied and reused for multiple folders of nececary. copy to badassname.example to enable
+# - Create an apache password file using htpasswd from the apache2-utils package (htpasswd -c [FILENAME] [USERNAME]) ATENTION: The above folder must have read+execute permissions for nginx 
+# - Alternatively htpasswd files can be hand-written aswell, but clear-text passwords are not recommended.
+# - Change location to the folder you want to protect
+# - change the auth_basic message to whatever you like. It's only cosmetics, but unfortunately required by nginx.
+# - set auth_basic_user_file to the file you just created. 
+# - add users by using htpasswd [FILENAME] [USERNAME], and remove users by opening the password file and removing some lines.
+#
+
+location /FOLDER { 
+auth_basic "Restricted";
+auth_basic_user_file /var/www/domain/FQDN/cfg/auth/htpasswd;
+}

@@ -1,0 +1,65 @@
+ <!DOCTYPE html>
+<html>
+<body>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
+<script src="https://surveyjs.azureedge.net/0.12.26/survey.jquery.min.js"></script>
+<link rel="stylesheet" type="text/css" href="ColorPicker.css" />
+<script type="text/javascript" src="ColorPicker.js"></script>
+<script type="text/javascript" src="TextHighlighter.min.js"></script>
+<link href="https://maxcdn.bootstrapcdn.com/bootswatch/3.3.7/superhero/bootstrap.min.css" rel="stylesheet" integrity="sha384-Xqcy5ttufkC3rBa8EdiAyA1VgOGrmel2Y+wxm4K3kI3fcjTWlDWrlnxyD6hOi3PF" crossorigin="anonymous">
+<style>
+#surveyContainer {
+    max-width: 1024px;
+    margin-left: auto;
+    margin-right: auto;
+}
+</style>
+<script type="text/javascript" charset="utf-8">
+$(document).ready(function() {
+	$("#articletext").on("click", ".highlighted", function() {
+		$(this).contents().unwrap();		
+	});
+
+
+    $("input[name='Coder ID_sq_100']").click(function(){
+
+$coder = $(this).val();
+alert($coder);
+$.get('mongo.php?coder='+$coder, function(data) {
+$('#articletext').html(data.split('\n')[1]); // For debugging
+$('#sq_102i').val(data.split('\n')[0].trim());
+alert(data.split('\n')[0].trim());
+
+});
+        (function () {
+            var sandbox = document.getElementById('articletext');
+            var colors = new ColorPicker(document.querySelector('.color-picker'));
+            var hltr = new TextHighlighter(sandbox);
+            colors.onColorChange(function (color) {
+                hltr.setColor(color);
+            });
+
+        })();
+
+});
+    });
+</script>
+<div id="surveyContainer"></div>
+<div class="color-picker"></div>
+<script>
+Survey.Survey.cssType = "bootstrap";
+Survey.defaultBootstrapCss.navigationButton = "btn btn-primary";
+var surveyJSON = {"pages":[{"elements":[{"type":"radiogroup","choices":["Ik","ben","gekke","henkie","niet"],"colCount":"3","isRequired":true,"name":"Coder ID"},{"type":"html","html":"<div id=\"articletext\"></div>","name":"question2"},{"type":"text","name":"Article UUID","size":37}],"name":"page1"}]}
+
+var survey = new Survey.Model(surveyJSON);
+$("#surveyContainer").Survey({
+    model:survey,
+    onComplete:sendDataToServer
+});
+function sendDataToServer(survey) {
+  var resultAsString = JSON.stringify(survey.data);
+  alert(resultAsString); //send Ajax request to your web server.
+}
+</script>
+</body>
+</html> 

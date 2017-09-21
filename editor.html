@@ -1,0 +1,44 @@
+ <!DOCTYPE html>
+<html>
+<body>
+
+<link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" type="text/css" rel="stylesheet" />
+<script type="text/javascript" src="http://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js"></script>
+<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/js/bootstrap.min.js"></script>
+
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/knockout/3.3.0/knockout-min.js"></script>
+
+<link href="https://surveyjs.azureedge.net/0.12.26/surveyeditor.css" type="text/css" rel="stylesheet" />
+<script src="https://surveyjs.azureedge.net/0.12.26/survey.ko.min.js"></script>
+<script src="https://surveyjs.azureedge.net/0.12.26/surveyeditor.min.js"></script>
+<div id="surveyEditorContainer"></div>
+<script>
+
+
+var editorOptions = {
+ // show the embeded survey tab. It is hidden by default
+ showEmbededSurveyTab : true,
+ // hide the test survey tab. It is shown by default
+ showTestSurveyTab : true,
+ // hide the JSON text editor tab. It is shown by default
+ showJSONEditorTab : true,
+ // show the "Options" button menu. It is hidden by default 
+ showOptions: true                          
+};
+// pass the editorOptions into the constructor. It is an optional parameter.
+var survey = new SurveyEditor.SurveyEditor("surveyEditorContainer", editorOptions);
+
+
+//set function on save callback
+editor.saveSurveyFunc = saveMySurvey;
+function saveMySurvey(){
+  var yourNewSurveyJSON = editor.text;
+  //send updated json in your storage  
+}
+editor.text = yourSurveyJSON;
+editor.loadSurvey(yourSurveyId);
+</script>
+
+</body>
+</html> 
