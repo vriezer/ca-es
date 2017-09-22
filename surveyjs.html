@@ -17,7 +17,7 @@
 <script type="text/javascript" charset="utf-8">
 $(document).ready(function() {
 	$("#articletext").on("click", ".highlighted", function() {
-		$(this).contents().unwrap();		
+		$(this).contents().unwrap();
 	});
 
 
@@ -49,7 +49,7 @@ alert(data.split('\n')[0].trim());
 <script>
 Survey.Survey.cssType = "bootstrap";
 Survey.defaultBootstrapCss.navigationButton = "btn btn-primary";
-var surveyJSON = {"pages":[{"elements":[{"type":"radiogroup","choices":["Ik","ben","gekke","henkie","niet"],"colCount":"3","isRequired":true,"name":"Coder ID"},{"type":"html","html":"<div id=\"articletext\"></div>","name":"question2"},{"type":"text","name":"Article UUID","size":37}],"name":"page1"}]}
+var surveyJSON = {"pages":[{"name":"page1","elements":[{"type":"radiogroup","name":"Coder ID","isRequired":true,"choices":["Ik","ben","gekke","henkie","niet"],"colCount":3},{"type":"html","name":"question2","html":"<div id=\"articletext\"></div>"},{"type":"text","name":"Article UUID","size":37},{"type":"comment","name":"entersomecomments"}]}]}
 
 var survey = new Survey.Model(surveyJSON);
 $("#surveyContainer").Survey({
@@ -62,4 +62,4 @@ function sendDataToServer(survey) {
 }
 </script>
 </body>
-</html> 
+</html>
