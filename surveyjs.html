@@ -16,7 +16,9 @@
 </style>
 <script type="text/javascript" charset="utf-8">
 $(document).ready(function() {
-	$("#articletext").on("click", ".highlighted", function() {
+  var colors = new ColorPicker(document.querySelector('.color-picker'));
+
+  $("#articletext").on("click", ".highlighted", function() {
 		$(this).contents().unwrap();
 	});
 
@@ -25,15 +27,17 @@ $(document).ready(function() {
 
 $coder = $(this).val();
 alert($coder);
-$.get('mongo.php?coder='+$coder, function(data) {
-$('#articletext').html(data.split('\n')[1]); // For debugging
-$('#sq_102i').val(data.split('\n')[0].trim());
-alert(data.split('\n')[0].trim());
+$.get('http://127.0.0.1:3000/api/docs/coder/'+$coder, function(data) {
+$('#txt-title').text(data.headline);
+$('#txt-subtitle').text(data.subheadline);
+$('#txt-intro').text(data.preintro);
+$('#txt-intro').append(data.intro);
+$('#txt-body').html(data.story);
+$('#sq_102i').val(data._id);
 
 });
         (function () {
             var sandbox = document.getElementById('articletext');
-            var colors = new ColorPicker(document.querySelector('.color-picker'));
             var hltr = new TextHighlighter(sandbox);
             colors.onColorChange(function (color) {
                 hltr.setColor(color);
@@ -49,16 +53,32 @@ alert(data.split('\n')[0].trim());
 <script>
 Survey.Survey.cssType = "bootstrap";
 Survey.defaultBootstrapCss.navigationButton = "btn btn-primary";
-var surveyJSON = {"pages":[{"name":"page1","elements":[{"type":"radiogroup","name":"Coder ID","isRequired":true,"choices":["Ik","ben","gekke","henkie","niet"],"colCount":3},{"type":"html","name":"question2","html":"<div id=\"articletext\"></div>"},{"type":"text","name":"Article UUID","size":37},{"type":"comment","name":"entersomecomments"}]}]}
-
+var surveyJSON = {"pages":[{"name":"page1","elements":[{"type":"radiogroup","name":"Coder ID","isRequired":true,"choices":["Ik","ben","gekke","henkie","niet"],"colCount":3},{"type":"html","html":"<h3 id=\"txt-title\"></h3>\n<h4 id=\"txt-subtitle\"></h4>\n<p style=\"font-style:italic;\" id=\"txt-intro\"></p>\n<p id=\"txt-body\"></p>","name":"question2"},{"type":"text","name":"Article UUID","size":37},{"type":"comment","name":"entersomecomments"}]}]}
 var survey = new Survey.Model(surveyJSON);
 $("#surveyContainer").Survey({
     model:survey,
     onComplete:sendDataToServer
 });
 function sendDataToServer(survey) {
+  var _id = $('#sq_102i').val();
+  var url = 'http://localhost:3000/api/docs/'+_id;
+  alert(url);
   var resultAsString = JSON.stringify(survey.data);
   alert(resultAsString); //send Ajax request to your web server.
+  $.ajax({
+      type: "PUT",
+      url: url,
+      contentType: "application/json",
+      data: resultAsString,
+      success: function(response) {
+          if (response.error != 0) {
+            alert(response.message);
+          }
+      },
+      error: function(){
+        alert("Response was not submitted");
+      }
+  });
 }
 </script>
 </body>
