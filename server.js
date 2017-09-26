@@ -10,7 +10,8 @@ var bodyParser = require('body-parser');
 var cors       = require('cors')
 
 var staticint = 2;
-
+var maxint = 2;
+var dataset = 1;
 // configure app to use bodyParser()
 // this will let us get the data from a POST
 app.use(bodyParser.urlencoded({ extended: true }));
@@ -105,7 +106,7 @@ router.route('/docs/:doc_id')
                 res.json({ message: 'Query error, please inform the administrator at erik.devries@uis.no', error: 1 });
             } else if (req.body && doc) { // only update if value is present
               doc.codes.push(req.body);  // update the bears info
-              doc.coded = 1;
+              doc.coded = 2;
               doc.save(function(err) {
                   if (err)
                       res.json({ message: 'Document not successfully saved, please inform the administrator at erik.devries@uis.no', success: 2 });
@@ -130,23 +131,28 @@ function getRandomIntInclusive(min, max) {
 
         // get the bear with that id (accessed at GET http://localhost:8080/api/bears/:bear_id)
         .get(function(req, res) {
-          var randint = getRandomIntInclusive(1,2);
+          var randint = getRandomIntInclusive(1,maxint);
           if(randint == staticint) {
             Document.findOne(
               {
                 $and: [
+                       { 'dataset' : dataset },
                        { 'reliability' : 1 },
-                       { "codes.Coder ID": { $ne : req.params.coder_id }}
+                       { "codes.CoderID": { $ne : req.params.coder_id }}
                      ]
               }, function(err, doc) {
                 if (err) {
                     res.send(err);
                 } else if (doc) {
                     res.json(doc);
+                    doc.coded = 1;
+                    doc.save();
+
                 } else {
                   Document.findOne(
                     {
                      $and: [
+                            { 'dataset' : dataset },
                             { 'coded' : 0 },
                             { 'reliability': { $ne: 1 } }
                           ]
@@ -155,6 +161,9 @@ function getRandomIntInclusive(min, max) {
                           res.send(err);
                       } else if (doc) {
                           res.json(doc);
+                          doc.coded = 1;
+                          doc.save();
+
                       } else {
                           res.json({ headline: 'No more articles to code' });
                       }
@@ -165,6 +174,7 @@ function getRandomIntInclusive(min, max) {
             Document.findOne(
               {
                $and: [
+                      { 'dataset' : dataset },
                       { 'coded' : 0 },
                       { 'reliability': { $ne: 1 } }
                     ]
@@ -173,20 +183,27 @@ function getRandomIntInclusive(min, max) {
                     res.send(err);
                 } else if (doc) {
                     res.json(doc);
+                    doc.coded = 1;
+                    doc.save();
+
                 } else {
                   Document.findOne(
                     {
-                     $and: [
+                      $and: [
+                             { 'dataset' : dataset },
                              { 'reliability' : 1 },
-                             { 'codes' : {$elemMatch: {"Coder ID": { $ne: req.params.coder_id }}}}
-                          ]
+                             { "codes.CoderID": { $ne : req.params.coder_id }}
+                           ]
                     }, function(err, doc) {
                       if (err) {
                           res.send(err);
                       } else if (doc) {
                           res.json(doc);
+                          doc.coded = 1;
+                          doc.save();
+
                       } else {
-                          res.json({ message: 'No more articles to code' });
+                          res.json({ headline: 'No more articles to code' });
                       }
                   })
                 }

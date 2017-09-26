@@ -16,44 +16,53 @@
 </style>
 <script type="text/javascript" charset="utf-8">
 $(document).ready(function() {
-  var colors = new ColorPicker(document.querySelector('.color-picker'));
 
-  $("#articletext").on("click", ".highlighted", function() {
+  $("#sq_101").on("click", ".highlighted", function() {
 		$(this).contents().unwrap();
 	});
+  $("#update").on("click", function() {
+    var orangeText = $('.DF691A').map(function(){
+    return $(this).text();
+    }).get().join('|');
+    $('#sq_105i').val(orangeText);
+	});
 
-
-    $("input[name='Coder ID_sq_100']").click(function(){
+    $("input[name='CoderID_sq_100']").click(function(){
 
 $coder = $(this).val();
-alert($coder);
 $.get('http://127.0.0.1:3000/api/docs/coder/'+$coder, function(data) {
 $('#txt-title').text(data.headline);
 $('#txt-subtitle').text(data.subheadline);
 $('#txt-intro').text(data.preintro);
-$('#txt-intro').append(data.intro);
+$('#txt-intro').append(" "+data.intro);
 $('#txt-body').html(data.story);
 $('#sq_102i').val(data._id);
+});
+
 
 });
-        (function () {
-            var sandbox = document.getElementById('articletext');
-            var hltr = new TextHighlighter(sandbox);
-            colors.onColorChange(function (color) {
-                hltr.setColor(color);
-            });
+(function () {
+    var sandbox = document.getElementById('sq_101');
+    $( ".color-picker" ).empty();
+    var colors = new ColorPicker(document.querySelector('.color-picker'));
 
-        })();
+    var hltr = new TextHighlighter(sandbox);
 
-});
+    colors.onColorChange(function (color) {
+        hltr.setColor(color);
+    });
+
+})();
     });
 </script>
 <div id="surveyContainer"></div>
 <div class="color-picker"></div>
 <script>
 Survey.Survey.cssType = "bootstrap";
-Survey.defaultBootstrapCss.navigationButton = "btn btn-primary";
-var surveyJSON = {"pages":[{"name":"page1","elements":[{"type":"radiogroup","name":"Coder ID","isRequired":true,"choices":["Ik","ben","gekke","henkie","niet"],"colCount":3},{"type":"html","html":"<h3 id=\"txt-title\"></h3>\n<h4 id=\"txt-subtitle\"></h4>\n<p style=\"font-style:italic;\" id=\"txt-intro\"></p>\n<p id=\"txt-body\"></p>","name":"question2"},{"type":"text","name":"Article UUID","size":37},{"type":"comment","name":"entersomecomments"}]}]}
+Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
+
+
+var surveyJSON = {"pages":[{"elements":[{"type":"radiogroup","choices":[{"value":"1","text":"ik"},{"value":"2","text":"ben"},{"value":"3","text":"gekke"},{"value":"4","text":"henkie"},{"value":"5","text":"niet"}],"colCount":3,"isRequired":true,"name":"CoderID"},{"type":"html","html":"<h3 id=\"txt-title\"></h3>\n<h4 id=\"txt-subtitle\"></h4>\n<p style=\"font-style:italic;\" id=\"txt-intro\"></p>\n<p id=\"txt-body\"></p>","name":"question2"},{"type":"radiogroup","choices":[{"value":"1","text":"Codable"},{"value":"0","text":"Uncodable"}],"colCount":"2","name":"Codability"},{"type":"text","name":"ArticleID","size":37},{"type":"html","html":" <button type=\"button\" id=\"update\" class=\"btn btn-success\">Update TopicWords and SentimentWords</button> ","name":"question1"},{"type":"text","name":"TopicWords","size":-1,"visibleIf":"{Codability}=1"},{"type":"text","name":"SentimentWords","size":-1,"visibleIf":"{Codability}=1"}],"name":"page1"}],"showCompletedPage":false}
 var survey = new Survey.Model(surveyJSON);
 $("#surveyContainer").Survey({
     model:survey,
@@ -73,10 +82,14 @@ function sendDataToServer(survey) {
       success: function(response) {
           if (response.error != 0) {
             alert(response.message);
+            window.location="/surveyjs.html";
+          } else {
+            window.location="/surveyjs.html";
           }
       },
       error: function(){
         alert("Response was not submitted");
+        window.location="/surveyjs.html";
       }
   });
 }
