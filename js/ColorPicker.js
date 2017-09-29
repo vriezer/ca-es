@@ -2,10 +2,9 @@ var ColorPicker = (function () {
     'use strict';
 
     var COLORS = [
-        '#5CB85C',
-        '#5BC0DE',
-        '#DF691A',
-        '#D9534F'
+        '#5BC0DE'
+//        '#5CB85C',
+//        '#D9534F'
     ];
     var CLASS_SELECTED = 'selected';
 
