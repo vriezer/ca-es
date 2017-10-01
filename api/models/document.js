@@ -4,9 +4,8 @@ This schema should, to the extent possible, be used by data from all participati
 countries. Missing fields are not a problem, but if additional fields need to be
 added, this should also be represented in the schema.
 */
-
-var mongoose     = require('mongoose');
-var Schema       = mongoose.Schema;
+var mongoose   = require('mongoose');
+var Schema     = mongoose.Schema;
 
 var DocumentSchema   = new Schema({
       articletype: String,
@@ -38,6 +37,6 @@ var DocumentSchema   = new Schema({
       codes: Array,
       computercodes: Array,
 
-}, {collection: 'subset'});
+});
 
-module.exports = mongoose.model('Document', DocumentSchema);
+module.exports = DocumentSchema;

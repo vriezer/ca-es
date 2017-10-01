@@ -8,15 +8,20 @@
   <script type="text/javascript" src="js/TextHighlighter.min.js"></script>
   <link href="css/bootstrap.min.css" rel="stylesheet" integrity="sha384-Xqcy5ttufkC3rBa8EdiAyA1VgOGrmel2Y+wxm4K3kI3fcjTWlDWrlnxyD6hOi3PF" crossorigin="anonymous">
   <style>
-  #surveyContainer {
-      width: calc(75vw - 40px);
+  /*Styling a flex wrapper around the elements*/
+  #container {
+    display: flex;
+    flex-wrap: wrap;
   }
+  #surveyContainer {
+    width: 560px;
+  }
+  /*Flexing the textbox*/
   #txtwrap {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 25vw;
-      margin: 30px 20px;
+      flex-grow: 1;
+      flex-basis: 100px;
+      margin: 0 20px;
+      max-width: 640px;
   }
   body {
     color: white;
@@ -24,45 +29,42 @@
   label, .radio label, .checkbox label, .help-block {
       font-size: 14px;
   }
-  #update {
-      margin: 20px;
-  }
   /*This styling is used for input fields that are updated via JS*/
-  #sq_100, #sq_101, #sq_102 {
-    pointer-events: none;
-    position: absolute;
-  width: 10px !important;
-  left: -100px;
+  .hiddenpanel {
+      width: 0 !important;
+      height: 0 !important;
+      overflow: hidden;
+      position: absolute;
   }
-  .color-picker {
-      position: fixed;
-      width: 25vw;
-      top: 0;
-      right: 0;
-      z-index: 99;
-  }
-/*Alerts for empty input fields are displayed at the bottom of the page*/
+  /*Removing the stock complete button to replace it with our own*/
+.panel-footer-stock {
+  display: none;
+}
+/*Putting alerts in a fixed position, because of hidden input fields*/
 .alert-danger {
-  position: fixed;
-bottom: 0;
-right: 20px;
+    position: fixed;
+    top: 10px;
+    left: 230px;
+    text-align: center;
+    padding: 10px;
+    width: 310px;
+}
+.color-picker {
+    z-index: 99;
+    height: 35px;
+    margin-bottom: -10px;
 }
   </style>
   <script type="text/javascript" charset="utf-8">
 var start;
+/*Setting up workspace variables like base url and country*/
+var workspace = {};
+workspace['baseurl'] = 'http://localhost:3000';
+workspace['country'] = 'subset';
 $(document).ready(function() {
   start = (new Date()).getTime(); /* Getting start time of coding process*/
-  var topicColor = '5BC0DE'; /*Defining colors for input fields*/
-  var sentimentPosColor = '5CB85C';
-  var sentimentNegColor = 'D9534F';
-  var topicInput = '#sq_101i'; /*Defining input elements*/
-  var sentimentPosInput = '';
-  var sentimentNegInput = '';
-  var artId = '#sq_100i';
-  var tmSp = '#sq_102i';
-  var coderName = "input[name='coderId_sq_103']";
+  var coderName = "input[name='coderId_sq_104']";
   var maxSentence = 7; /*Setting the cutoff for article body length*/
-
 /*Preventing triple-click selection of paragraphs in article text
 (because it messes up the text marking)*/
   var txtwrap = document.getElementById('txtwrap');
@@ -80,54 +82,16 @@ After removal normalize all highlightable elements to remove empty text nodes*/
     document.getElementById("txt-intro").normalize()
     document.getElementById("txt-body").normalize()
   });
-  /*Hover trigger for complete button to update various input fields*/
-  $(".sv_complete_btn").mouseover(function() {
-    end = (new Date()).getTime();
-    /*Setting elapsed time input field */
-    $(tmSp).val((end - start)/ 1000 | 0);
-    /*Setting topic and sentiment word highlighting input fields*/
-    var topicText = $('.'+topicColor).map(function(){
-    return $(this).text();
-    }).get().join('|');
-    $(topicInput).val(topicText);
-    // var sentimentPosText = $('.'+sentimentPosColor).map(function(){
-    // return $(this).text();
-    // }).get().join('|');
-    // $(sentimentPosInput).val(sentimentPosText);
-    // var sentimentNegText = $('.'+sentimentNegColor).map(function(){
-    // return $(this).text();
-    // }).get().join('|');
-    // $(sentimentNegInput).val(sentimentNegText);
-
-    /*Focusing the set input elements after setting the input,
-    otherwise surveyJS does not submit the fields
-    (because they have not been used/focused/clicked)*/
-    $(topicInput).focus();
-    setTimeout(function(){
-             $(topicInput).blur();}, 500);
-    // /$(sentimentPosInput).focus();
-    // setTimeout(function(){
-    //          $(sentimentPosInput).blur();}, 500);
-    // $(sentimentNegInput).focus();
-    // setTimeout(function(){
-    //         $(sentimentNegInput).blur();}, 500);
-    $(tmSp).focus();
-    setTimeout(function(){
-            $(tmSp).blur();}, 500);
-    $(artId).focus();
-    setTimeout(function(){
-             $(coderName).focus();}, 500);
-  });
 /*Getting and displaying the article after a coder has been selected*/
   $(coderName).click(function(){
     $coder = $(this).val();
-    $(artId).val('');
+
     $('#txt-title').text('');
     $('#txt-subtitle').text('');
     $('#txt-intro').text('');
     $('#txt-body').html('');
-    $.get('http://127.0.0.1:3000/api/docs/coder/'+$coder, function(data) {
-    $(artId).val(data._id);
+    $.get(workspace['baseurl']+'/api/docs/'+workspace['country']+'/coder/'+$coder, function(data) {
+    workspace['artcode'] = data._id;
     $('#txt-title').text(data.headline);
     $('#txt-subtitle').text(data.subheadline);
     $('#txt-intro').text(data.preintro);
@@ -135,7 +99,7 @@ After removal normalize all highlightable elements to remove empty text nodes*/
       $('#txt-intro').append(" "+data.intro);
     }
     if (data.story) {
-      $('#txt-body').html(data.story.split(".").slice(0,maxSentence).join("."));
+      $('#txt-body').html(data.story.split(". ").slice(0,maxSentence).join(". "));
     }
     });
     });
@@ -157,57 +121,81 @@ After removal normalize all highlightable elements to remove empty text nodes*/
   </script>
 </head>
 <body>
-
+<div id="container">
 <div id="surveyContainer"></div>
-<div class="color-picker"></div>
+
 <!-- Setting up structure for article elements -->
 <div id="txtwrap">
-
+  <div class="color-picker"></div>
   <h3 id="txt-title"></h3>
   <h4 id="txt-subtitle"></h4>
   <p style="font-style:italic;" id="txt-intro"></p>
   <p id="txt-body"></p>
 
 </div>
-
+</div>
 <script>
 /*Setting up the surveyJS instance*/
 Survey.Survey.cssType = "bootstrap";
 Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
 
-var surveyJSON = {"pages":[{"elements":[{"type":"text","isRequired":true,"name":"articleId","requiredErrorText":"Article ID incorrect, please reload page","size":37,"title":"Article ID"},{"type":"text","isRequired":true,"name":"topicWords","requiredErrorText":"Please mark some topic words in the article","size":-1,"title":"Words identifying the main topic of the article","visible":false,"visibleIf":"{codableContent} = 1"},{"type":"text","isRequired":true,"name":"timeSpent","requiredErrorText":"Time spent on coding the article not recorded, please reload the page","size":-1,"title":"Time spent on coding the article (in seconds)"},{"type":"radiogroup","choices":[{"value":"1","text":"Andrea"},{"value":"2","text":"Simen"},{"value":"3","text":"Oda"},{"value":"4","text":"Brede"},{"value":"5","text":"Gunnar"}],"colCount":"4","isRequired":true,"name":"coderId","requiredErrorText":"Please specify your name","title":"Please select your name:","width":"300px"},{"type":"radiogroup","choices":[{"value":"1","text":"Yes"},{"value":"0","text":"No"}],"colCount":2,"isRequired":true,"name":"codableContent","requiredErrorText":"Please determine the codable content of the article","title":"Is there any codable content in this article?","width":"300px"},{"type":"dropdown","choices":[{"value":"1","text":"1: Makroøkonomi"},{"value":"101","text":"101: Arbeidsledighet og sysselsetting"},{"value":"2","text":"2: Personlige og sivile rettigheter"},{"value":"3","text":"3: Helse"},{"value":"4","text":"4: Landbruk, fiskeri, mat"},{"value":"401","text":"401: Matvarer/næringsmiddel"},{"value":"5","text":"5: Arbeid"},{"value":"501","text":"501: Dagpenger/arbeidsledighetstrygd og sykepenger/sykelønn"},{"value":"6","text":"6: Utdanning"},{"value":"7","text":"7: Miljø"},{"value":"8","text":"8: Energi"},{"value":"9","text":"9: Flyktninger og innvandrere"},{"value":"10","text":"10: Samferdsel"},{"value":"1001","text":"1001: Kollektiv transport"},{"value":"12","text":"12: Kriminalitet, retts- og justisspørsmål"},{"value":"13","text":"13: Sosial velferd"},{"value":"1301","text":"1301: Eldreomsorg, alderspensjon og andre ytelser til eldre"},{"value":"1302","text":"1302: Barn- og familie, barns vilkår"},{"value":"14","text":"14: Bolig, urban/rural utvikling"},{"value":"1401","text":"1401: Offentlig støtte til bolig"},{"value":"15","text":"15: Næringsliv og forbrukerspørsmål"},{"value":"1501","text":"1501: Naturkatastrofer og ekstremvær"},{"value":"16","text":"16: Forsvar og sikkerhet"},{"value":"1601","text":"1601: Terror"},{"value":"17","text":"17: Forskning, teknologi, IT og massemedier"},{"value":"18","text":"18: Utenrikshandel og internasjonal handel"},{"value":"19","text":"19: Utenriks, bistand og internasjonal økonomi"},{"value":"1901","text":"1901: Norsk u-landshjelp og bistand til andre land"},{"value":"1902","text":"1902: Internasjonal økonomi og finans"},{"value":"1903","text":"1903: EU / EØS"},{"value":"20","text":"20: Offentlig sektor og politikk generelt"},{"value":"2001","text":"2001: Forholdet sentrale-lokale nivå, distriktspolitikk, sentrum-periferi"},{"value":"2002","text":"2002: Politikk generelt"},{"value":"21","text":"21: Offentlig land, arealplanlegging og ressursforvaltning"},{"value":"23","text":"23: Kultur, kunst og underholdning"},{"value":"2301","text":"2301: Kultur-/kunst-/underholdningsbegivenheter"},{"value":"30","text":"30: Kirker og religioner"},{"value":"31","text":"31: Sport"},"3101: 3101: Sports- og idrettsbegivenheter",{"value":"32","text":"32: Ulykker"},{"value":"34","text":"34: Diverse"}],"isRequired":true,"name":"majorTopic","requiredErrorText":"Please identify the main topic of the article","title":"Please identify the main topic of the article","visible":false,"visibleIf":"{codableContent} = 1"},{"type":"html","name":"question2","visible":false,"visibleIf":"{codableContent} = 1","html":"<h5 style=\"background-color: rgb(91, 192, 222); padding: 5px;\" >Please do not forget to mark the words identifying the topic</h5>"},{"type":"radiogroup","choices":[{"value":"0","text":"Ja, Norske interesser, aktører, forhold osv er berørt"},{"value":"1","text":"Nei, kun \"utenlandsk\" innhold"}],"isRequired":true,"name":"domestic","requiredErrorText":"Please indicate the presence/absence of a domestic focus","title":"Does this article have a domestic focus","visible":false,"visibleIf":"{codableContent} = 1"},{"type":"comment","name":"coderProblems","title":"Did you have any problems coding this article? Please explain","visible":false,"visibleIf":"{codableContent} = 1"}],"name":"page1"}],"showCompletedPage":false,"showQuestionNumbers":"off"}
+var myCss = {
+"footer": "panel-footer-stock",
+  "panel": {
+		"title": "",
+		"container": "hiddenpanel"
+	}
+};
+
+
+var surveyJSON = {"pages":[{"elements":[{"type":"panel","elements":[{"type":"text","isRequired":true,"name":"articleId","requiredErrorText":"Article ID incorrect, please reload page","size":37,"title":"Article ID"},{"type":"text","isRequired":true,"name":"topicWords","requiredErrorText":"Please mark some topic words in the article","size":-1,"title":"Words identifying the main topic of the article","visible":false,"visibleIf":"{codableContent} = 1"},{"type":"text","isRequired":true,"name":"timeSpent","requiredErrorText":"Time spent on coding the article not recorded, please reload the page","size":-1,"title":"Time spent on coding the article (in seconds)"},{"type":"text","isRequired":true,"name":"timeCoded","requiredErrorText":"Time of completion not recorded, please reload the page","size":-1,"title":"Completion time of coding (in ISODate)"}],"name":"hiddenQuestions","title":"Hidden questions"},{"type":"radiogroup","choices":[{"value":"1","text":"Andrea"},{"value":"2","text":"Simen"},{"value":"3","text":"Oda"},{"value":"4","text":"Brede"},{"value":"5","text":"Gunnar"}],"colCount":4,"isRequired":true,"name":"coderId","requiredErrorText":"Please check for any missing answers","title":"Please select your name:","width":"300px"},{"type":"radiogroup","choices":[{"value":"1","text":"Yes"},{"value":"0","text":"No"}],"colCount":2,"isRequired":true,"name":"codableContent","requiredErrorText":"Please check for any missing answers","title":"Is there any codable content in this article?","width":"300px"},{"type":"dropdown","choices":[{"value":"1","text":"1: Makroøkonomi"},{"value":"101","text":"101: Arbeidsledighet og sysselsetting"},{"value":"2","text":"2: Personlige og sivile rettigheter"},{"value":"3","text":"3: Helse"},{"value":"4","text":"4: Landbruk, fiskeri, mat"},{"value":"401","text":"401: Matvarer/næringsmiddel"},{"value":"5","text":"5: Arbeid"},{"value":"501","text":"501: Dagpenger/arbeidsledighetstrygd og sykepenger/sykelønn"},{"value":"6","text":"6: Utdanning"},{"value":"7","text":"7: Miljø"},{"value":"8","text":"8: Energi"},{"value":"9","text":"9: Flyktninger og innvandrere"},{"value":"10","text":"10: Samferdsel"},{"value":"1001","text":"1001: Kollektiv transport"},{"value":"12","text":"12: Kriminalitet, retts- og justisspørsmål"},{"value":"13","text":"13: Sosial velferd"},{"value":"1301","text":"1301: Eldreomsorg, alderspensjon og andre ytelser til eldre"},{"value":"1302","text":"1302: Barn- og familie, barns vilkår"},{"value":"14","text":"14: Bolig, urban/rural utvikling"},{"value":"1401","text":"1401: Offentlig støtte til bolig"},{"value":"15","text":"15: Næringsliv og forbrukerspørsmål"},{"value":"1501","text":"1501: Naturkatastrofer og ekstremvær"},{"value":"16","text":"16: Forsvar og sikkerhet"},{"value":"1601","text":"1601: Terror"},{"value":"17","text":"17: Forskning, teknologi, IT og massemedier"},{"value":"18","text":"18: Utenrikshandel og internasjonal handel"},{"value":"19","text":"19: Utenriks, bistand og internasjonal økonomi"},{"value":"1901","text":"1901: Norsk u-landshjelp og bistand til andre land"},{"value":"1902","text":"1902: Internasjonal økonomi og finans"},{"value":"1903","text":"1903: EU / EØS"},{"value":"20","text":"20: Offentlig sektor og politikk generelt"},{"value":"2001","text":"2001: Forholdet sentrale-lokale nivå, distriktspolitikk, sentrum-periferi"},{"value":"2002","text":"2002: Politikk generelt"},{"value":"21","text":"21: Offentlig land, arealplanlegging og ressursforvaltning"},{"value":"23","text":"23: Kultur, kunst og underholdning"},{"value":"2301","text":"2301: Kultur-/kunst-/underholdningsbegivenheter"},{"value":"30","text":"30: Kirker og religioner"},{"value":"31","text":"31: Sport"},"3101: 3101: Sports- og idrettsbegivenheter",{"value":"32","text":"32: Ulykker"},{"value":"34","text":"34: Diverse"}],"isRequired":true,"name":"majorTopic","requiredErrorText":"Please check for any missing answers","title":"Please identify the main topic of the article","visible":false,"visibleIf":"{codableContent} = 1"},{"type":"html","html":"<h5 style=\"background-color: rgb(91, 192, 222); padding: 5px;\" >Please do not forget to mark the words identifying the topic</h5>","name":"question2","visible":false,"visibleIf":"{codableContent} = 1"},{"type":"radiogroup","choices":[{"value":"0","text":"Ja, Norske interesser, aktører, forhold osv er berørt"},{"value":"1","text":"Nei, kun \"utenlandsk\" innhold"}],"isRequired":true,"name":"domestic","requiredErrorText":"Please check for any missing answers","title":"Does this article have a domestic focus","visible":false,"visibleIf":"{codableContent} = 1"},{"type":"comment","name":"coderProblems","title":"Did you have any problems coding this article? Please explain","visible":false,"visibleIf":"{codableContent} = 1"},{"type":"html","html":"<div class=\"panel-footer\" style=\"margin-top: 20px;\"><input class=\"btn btn-success sv_complete_btn_custom\" style=\"margin-right: 5px;\" value=\"Complete\" type=\"button\"></div>","name":"completeButton"}],"name":"page1"}],"showCompletedPage":false,"showQuestionNumbers":"off"}
 var survey = new Survey.Model(surveyJSON);
 $("#surveyContainer").Survey({
     model:survey,
-    onComplete:sendDataToServer
+    css: myCss
 });
+
+
 /*Putting JSON-formatted results into the corresponding MongoDB document,
 and checking for success*/
-function sendDataToServer(survey) {
-  var _id = $('#sq_100i').val();
-  var url = 'http://localhost:3000/api/docs/'+_id;
-  //alert(url);
-  var resultAsString = JSON.stringify(survey.data);
-  //alert(resultAsString);
-  $.ajax({
-      type: "PUT",
-      url: url,
-      contentType: "application/json",
-      data: resultAsString,
-      success: function(response) {
-          if (response.error != 0) {
-            alert(response.message);
-            window.location="/surveyjs.html";
-          } else {
-            window.location="/surveyjs.html";
-          }
-      },
-      error: function(){
-        alert("Response was not submitted");
-        window.location="/surveyjs.html";
-      }
-  });
-}
+$(".sv_complete_btn_custom").click(function() {
+  var topicColor = '5BC0DE'; /*Defining colors for input fields*/
+  var sentimentPosColor = '5CB85C';
+  var sentimentNegColor = 'D9534F';
+  var topicText = $('.'+topicColor).map(function(){
+    return $(this).text();
+    }).get().join('|');
+  end = new Date();
+  survey.setValue('articleId', workspace['artcode']);
+  survey.setValue('topicWords', topicText);
+  survey.setValue('timeSpent', (end.getTime() - start)/ 1000 | 0);
+  survey.setValue('timeCoded', end.toISOString());
+  var url = workspace['baseurl']+'/api/docs/'+workspace['country']+'/'+workspace['artcode'];
+  if (survey.completeLastPage() == true ) {
+    survey.completeLastPage();
+    var resultAsString = JSON.stringify(survey.data);
+    //alert(resultAsString);
+    $.ajax({
+        type: "PUT",
+        url: url,
+        contentType: "application/json",
+        data: resultAsString,
+        success: function(response) {
+            if (response.error != 0) {
+              alert(response.message);
+              window.location="/surveyjs.html";
+            } else {
+              window.location="/surveyjs.html";
+            }
+        },
+        error: function(){
+          alert("Response was not submitted");
+          window.location="/surveyjs.html";
+        }
+    });
+  }
+
+})
 </script>
 </body>
 </html>

@@ -1,5 +1,30 @@
 // server.js
 
+/*
+Useful mongodb query commands:
+
+Creating a testing collection from the main collection
+db.no.aggregate([{$sample: {size: 10}}]).forEach(function(doc){db.subset.insert(doc);});
+
+Removing codes keys from all documents
+db.subset.update({}, {$unset: {codes:1}} , {multi: true});
+
+Randomly setting the dataset property for x documents in a collection to y, if these documents have not been assigned to any other dataset than 0 (which is unassigned)
+db.subset.aggregate([{$match: {dataset: 0}},{$sample: {size: x}}]).forEach(function(doc){db.subset.update({_id: doc._id}, {$set: {dataset:y}} , {multi: false}); });
+
+Randomly setting the reliability key to 1 for x documents in dataset y that have not already had their relaibility set to 1
+db.subset.aggregate([{$match: {dataset: y}},{$match: {reliability: {$ne: 1}}},{$sample: {size: x}}]).forEach(function(doc){db.subset.update({_id: doc._id}, {$set: {reliability:1}} , {multi: false}); });
+
+Query to get a daterange directly from a stringify
+{
+ "docdate": {
+  "$gte": "2010-04-29T00:00:00.000Z",
+  "$lt": "2017-11-01T00:00:00.000Z"
+ }
+}
+
+*/
+
 // BASE SETUP
 // =============================================================================
 
@@ -64,12 +89,18 @@ app.use(function(req, res, next) {
 var port = process.env.PORT || 3000;        // set our port
 
 var mongoose   = require('mongoose');
-
 // Setting up the connection to MongoDB
 mongoose.connect('mongodb://localhost:27017/documents', {useMongoClient: true});
-
-var Document  = require('./models/document');
-
+// Setting up models for each country, so they can access their own collection
+var template  = require('./models/document');
+var countries = {};
+countries['no'] = mongoose.model('no', template, 'no');
+countries['nl'] = mongoose.model('nl', template, 'nl');
+countries['be'] = mongoose.model('be', template, 'be');
+countries['da'] = mongoose.model('da', template, 'da');
+countries['uk'] = mongoose.model('uk', template, 'uk');
+countries['subset'] = mongoose.model('subset', template, 'subset');
+var Document = mongoose.model('subset', template, 'subset');
 // ROUTES FOR OUR API
 // =============================================================================
 var router = express.Router();
@@ -102,7 +133,7 @@ router.use(function(req, res, next) {
 //
 // 	// list all documents (accessed at GET http://localhost:port/api/docs)
 // 	.get(function(req, res) {
-// 		Document.find(function(err, docs) {
+// 		countries[req.params.country].find(function(err, docs) {
 // 			if (err)
 // 				res.send(err);
 //
@@ -112,118 +143,128 @@ router.use(function(req, res, next) {
 //
 
 // Routes to access single documents for reading and writing
-router.route('/docs/:doc_id')
+router.route('/docs/:country/:doc_id')
     // .get(function(req, res) {
-    //     Document.findById(req.params.doc_id, function(err, doc) {
+    //     countries[req.params.country].findById(req.params.doc_id, function(err, doc) {
     //         if (err)
     //             res.send(err);
     //         res.json(doc);
     //     });
     // })
-    .put(function(req, res) {
-        Document.findById(req.params.doc_id, function(err, doc) {
-            if (err) {
-                res.json({ message: 'Query error, please inform the administrator at erik.devries@uis.no', error: 1 });
-            } else if (req.body && doc) { // only update if there is something to be updated, and the document exists
-              doc.codes.push(req.body);  // appending the current answers to the "coded" array
-              doc.coded = 2; // setting this document as coded
-              doc.save(function(err) {
-                  if (err)
-                      res.json({ message: 'Document not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2 });
+      .put(function(req, res) {
+          if (countries[req.params.country]) {
+          countries[req.params.country].findById(req.params.doc_id, function(err, doc) {
+              if (err) {
+                  res.json({ message: 'Query error, please inform the administrator at erik.devries@uis.no', error: 1 });
+              } else if (req.body && doc) { // only update if there is something to be updated, and the document exists
+                doc.codes.push(req.body);  // appending the current answers to the "coded" array
+                doc.coded = 2; // setting this document as coded
+                doc.save(function(err) {
+                    if (err)
+                        res.json({ message: 'Document not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2 });
 
-                  res.json({ message: 'Document updated!', error: 0 });
-              });
-            } else {
-              res.json({ message: 'Document doesn\'t exist or request body empty, please inform the administrator at erik.devries@uis.no', error: 3 });
-            }
-        });
-    });
+                    res.json({ message: 'Document updated!', error: 0 });
+                });
+              } else {
+                res.json({ message: 'Document doesn\'t exist or request body empty, please inform the administrator at erik.devries@uis.no', error: 3 });
+              }
+          });
+          } else {
+            res.json({ message: 'No model exists for handling this query, please inform the administrator at erik.devries@uis.no', error: 1 });
+          }
+      });
+
+
 
 // Getting a random document for that specific coder to code, either a regular
 // document or an intercoder reliability document
-router.route('/docs/coder/:coder_id')
+router.route('/docs/:country/coder/:coder_id')
         .get(function(req, res) {
-          var randint = getRandomIntInclusive(1,maxint);
-          if(randint == staticint) { // Checking if a random IR document should be served
-            Document.findOne( // Return the first document that matches the query below
-              {
-                $and: [
-                       { 'dataset' : dataset }, // Only select documents belonging to dataset
-                       { 'reliability' : 1 }, // Only select IR documents
-                       { "codes.coderId": { $ne : req.params.coder_id }} // Only return articles that haven't already been coded by the coder
-                     ]
-              }, function(err, doc) {
-                if (err) {
-                    res.send(err);
-                } else if (doc) { // Returning document if one is found
-                    res.json(doc);
-                    doc.coded = 1; // Setting coding status to "currently coding"
-                    doc.save();
+          if (countries[req.params.country]) {
+            var randint = getRandomIntInclusive(1,maxint);
+            if(randint == staticint) { // Checking if a random IR document should be served
+              countries[req.params.country].findOne( // Return the first document that matches the query below
+                {
+                  $and: [
+                         { 'dataset' : dataset }, // Only select documents belonging to dataset
+                         { 'reliability' : 1 }, // Only select IR documents
+                         { "codes.coderId": { $ne : req.params.coder_id }} // Only return articles that haven't already been coded by the coder
+                       ]
+                }, function(err, doc) {
+                  if (err) {
+                      res.send(err);
+                  } else if (doc) { // Returning document if one is found
+                      res.json(doc);
+                      doc.coded = 1; // Setting coding status to "currently coding"
+                      doc.save();
 
-                } else { // If no errors and if no IR document found that matches the query, find a regular document
-                  Document.findOne(
-                    {
-                     $and: [
-                            { 'dataset' : dataset },
-                            { 'coded' : 0 }, // Only return a document that has not been coded yet
-                            { 'reliability': { $ne: 1 } } // Only return documents that are not IR
-                          ]
-                    }, function(err, doc) {
-                      if (err) {
-                          res.send(err);
-                      } else if (doc) {
-                          res.json(doc);
-                          doc.coded = 1;
-                          doc.save();
+                  } else { // If no errors and if no IR document found that matches the query, find a regular document
+                    countries[req.params.country].findOne(
+                      {
+                       $and: [
+                              { 'dataset' : dataset },
+                              { 'coded' : 0 }, // Only return a document that has not been coded yet
+                              { 'reliability': { $ne: 1 } } // Only return documents that are not IR
+                            ]
+                      }, function(err, doc) {
+                        if (err) {
+                            res.send(err);
+                        } else if (doc) {
+                            res.json(doc);
+                            doc.coded = 1;
+                            doc.save();
 
-                      } else { // If no IR and regular documents, return this
+                        } else { // If no IR and regular documents, return this
+                            res.json({ headline: 'No more articles to code', preintro:'',intro:'',subheadline:'',story:'',_id:'' });
+                        }
+                    })
+                  }
+              });
+            } else { // If no random IR document should be served, serve a regular document
+              countries[req.params.country].findOne(
+                {
+                 $and: [
+                        { 'dataset' : dataset },
+                        { 'coded' : 0 },
+                        { 'reliability': { $ne: 1 } }
+                      ]
+                }, function(err, doc) {
+                  if (err) {
+                      res.send(err);
+                  } else if (doc) {
+                      res.json(doc);
+                      doc.coded = 1;
+                      doc.save();
+
+                  } else { // If there is no more regular documents to be coded, see if the coder should still code IR documents
+                    countries[req.params.country].findOne(
+                      {
+                        $and: [
+                               { 'dataset' : dataset },
+                               { 'reliability' : 1 },
+                               { "codes.coderId": { $ne : req.params.coder_id }}
+                             ]
+                      }, function(err, doc) {
+                        if (err) {
+                            res.send(err);
+                        } else if (doc) {
+                            res.json(doc);
+                            doc.coded = 1;
+                            doc.save();
+
+                        } else { // If no IR and regular documents remain, return this
                           res.json({ headline: 'No more articles to code', preintro:'',intro:'',subheadline:'',story:'',_id:'' });
-                      }
-                  })
-                }
-            });
-          } else { // If no random IR document should be served, serve a regular document
-            Document.findOne(
-              {
-               $and: [
-                      { 'dataset' : dataset },
-                      { 'coded' : 0 },
-                      { 'reliability': { $ne: 1 } }
-                    ]
-              }, function(err, doc) {
-                if (err) {
-                    res.send(err);
-                } else if (doc) {
-                    res.json(doc);
-                    doc.coded = 1;
-                    doc.save();
+                        }
+                    })
+                  }
+              });
 
-                } else { // If there is no more regular documents to be coded, see if the coder should still code IR documents
-                  Document.findOne(
-                    {
-                      $and: [
-                             { 'dataset' : dataset },
-                             { 'reliability' : 1 },
-                             { "codes.coderId": { $ne : req.params.coder_id }}
-                           ]
-                    }, function(err, doc) {
-                      if (err) {
-                          res.send(err);
-                      } else if (doc) {
-                          res.json(doc);
-                          doc.coded = 1;
-                          doc.save();
+            }
+        } else {
+          res.json({ message: 'No model exists for handling this query, please inform the administrator at erik.devries@uis.no', error: 1 });
+        }
 
-                      } else { // If no IR and regular documents remain, return this
-                        res.json({ headline: 'No more articles to code', preintro:'',intro:'',subheadline:'',story:'',_id:'' });
-                      }
-                  })
-                }
-            });
-
-          }
-        })
-
+      })
 // REGISTER OUR ROUTES -------------------------------
 // all of our routes will be prefixed with /api
 app.use('/api', router);
