@@ -12,6 +12,7 @@
   #container {
     display: flex;
     flex-wrap: wrap;
+    opacity: 0;
   }
   #surveyContainer {
     width: 560px;
@@ -22,6 +23,7 @@
       flex-basis: 100px;
       margin: 0 20px;
       max-width: 640px;
+      display: none;
   }
   body {
     color: white;
@@ -59,9 +61,12 @@
 var start;
 /*Setting up workspace variables like base url and country*/
 var workspace = {};
-workspace['baseurl'] = 'http://localhost:3000';
-workspace['country'] = 'subset';
+workspace['baseurl'] = 'http://linux01.uis.no';
+workspace['country'] = 'testset';
 $(document).ready(function() {
+  $('#container').animate({ // Eye-candy
+    opacity: 1
+}, 500);
   start = (new Date()).getTime(); /* Getting start time of coding process*/
   var coderName = "input[name='coderId_sq_104']";
   var maxSentence = 7; /*Setting the cutoff for article body length*/
@@ -85,7 +90,6 @@ After removal normalize all highlightable elements to remove empty text nodes*/
 /*Getting and displaying the article after a coder has been selected*/
   $(coderName).click(function(){
     $coder = $(this).val();
-
     $('#txt-title').text('');
     $('#txt-subtitle').text('');
     $('#txt-intro').text('');
@@ -101,6 +105,7 @@ After removal normalize all highlightable elements to remove empty text nodes*/
     if (data.story) {
       $('#txt-body').html(data.story.split(". ").slice(0,maxSentence).join(". "));
     }
+    $('#txtwrap').fadeIn(500);
     });
     });
 
@@ -172,27 +177,34 @@ $(".sv_complete_btn_custom").click(function() {
   survey.setValue('timeCoded', end.toISOString());
   var url = workspace['baseurl']+'/api/docs/'+workspace['country']+'/'+workspace['artcode'];
   if (survey.completeLastPage() == true ) {
-    survey.completeLastPage();
-    var resultAsString = JSON.stringify(survey.data);
-    //alert(resultAsString);
-    $.ajax({
-        type: "PUT",
-        url: url,
-        contentType: "application/json",
-        data: resultAsString,
-        success: function(response) {
-            if (response.error != 0) {
-              alert(response.message);
-              window.location="/surveyjs.html";
-            } else {
-              window.location="/surveyjs.html";
-            }
-        },
-        error: function(){
-          alert("Response was not submitted");
-          window.location="/surveyjs.html";
-        }
-    });
+    $('#container').animate({ // Eye-candy
+      opacity: 0
+  }, 500, function() {
+      survey.completeLastPage();
+      var resultAsString = JSON.stringify(survey.data);
+      //alert(resultAsString);
+      $.ajax({
+          type: "PUT",
+          url: url,
+          contentType: "application/json",
+          data: resultAsString,
+          success: function(response) {
+              if (response.error != 0) {
+                alert(response.message);
+                window.location="/surveyjs.html";
+              } else {
+                window.location="/surveyjs.html";
+              }
+          },
+          error: function(){
+            alert("Response was not submitted");
+            window.location="/surveyjs.html";
+          }
+      });
+  });
+
+
+
   }
 
 })
