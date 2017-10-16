@@ -9,11 +9,8 @@ db.no.aggregate([{$sample: {size: 10}}]).forEach(function(doc){db.subset.insert(
 Removing codes keys from all documents
 db.subset.update({}, {$unset: {codes:1}} , {multi: true});
 
-Randomly setting the dataset property for x documents in a collection to y, if these documents have not been assigned to any other dataset than 0 (which is unassigned)
-db.subset.aggregate([{$match: {dataset: 0}},{$sample: {size: x}}]).forEach(function(doc){db.subset.update({_id: doc._id}, {$set: {dataset:y}} , {multi: false}); });
-
-Randomly setting the reliability key to 1 for x documents in dataset y that have not already had their relaibility set to 1
-db.subset.aggregate([{$match: {dataset: y}},{$match: {reliability: {$ne: 1}}},{$sample: {size: x}}]).forEach(function(doc){db.subset.update({_id: doc._id}, {$set: {reliability:1}} , {multi: false}); });
+Randomly assign x documents that have not yet been assigned to a coder to coder y or as IR document (coderId 999)
+db.subset.aggregate([{$match: {codableBy: {$exists: 0}}},{$sample: {size: x}}]).forEach(function(doc){db.subset.update({_id: doc._id}, {$set: {codableBy:'y'}} , {multi: false}); });
 
 Query to get a daterange directly from a stringify
 {
@@ -60,7 +57,6 @@ function getRandomIntInclusive(min, max) {
 
 var staticint = 2; // Defines the static value against which to check randint
 var maxint = 2; // Defines the maximum range of randint, from 1 to maxint inclusive
-var dataset = 1; // Defines the dataset from which to fetch documents to code
 // configure app to use bodyParser()
 // this will let us get the data from a POST
 app.use(bodyParser.urlencoded({ extended: true }));
@@ -148,8 +144,7 @@ router.route('/docs/:country/coder/:coder_id')
               countries[req.params.country].findOne( // Return the first document that matches the query below
                 {
                   $and: [
-                         { 'dataset' : dataset }, // Only select documents belonging to dataset
-                         { 'reliability' : 1 }, // Only select IR documents
+                         { 'codableBy' : '999' }, // Only select IR documents
                          { "codes.coderId": { $ne : req.params.coder_id }} // Only return articles that haven't already been coded by the coder
                        ]
                 }, function(err, doc) {
@@ -157,25 +152,18 @@ router.route('/docs/:country/coder/:coder_id')
                       res.send(err);
                   } else if (doc) { // Returning document if one is found
                       res.json(doc);
-                      doc.coded = 1; // Setting coding status to "currently coding"
-                      doc.save();
-
                   } else { // If no errors and if no IR document found that matches the query, find a regular document
                     countries[req.params.country].findOne(
                       {
                        $and: [
-                              { 'dataset' : dataset },
-                              { 'coded' : 0 }, // Only return a document that has not been coded yet
-                              { 'reliability': { $ne: 1 } } // Only return documents that are not IR
+                              { 'codableBy' : req.params.coder_id },
+                              { 'coded' : 0 } // Only return a document that has not been coded yet
                             ]
                       }, function(err, doc) {
                         if (err) {
                             res.send(err);
                         } else if (doc) {
                             res.json(doc);
-                            doc.coded = 1;
-                            doc.save();
-
                         } else { // If no IR and regular documents, return this
                             res.json({ headline: 'No more articles to code', preintro:'',intro:'',subheadline:'',story:'',_id:'' });
                         }
@@ -186,24 +174,19 @@ router.route('/docs/:country/coder/:coder_id')
               countries[req.params.country].findOne(
                 {
                  $and: [
-                        { 'dataset' : dataset },
-                        { 'coded' : 0 },
-                        { 'reliability': { $ne: 1 } }
+                        { 'codableBy' : req.params.coder_id },
+                        { 'coded' : 0 }
                       ]
                 }, function(err, doc) {
                   if (err) {
                       res.send(err);
                   } else if (doc) {
                       res.json(doc);
-                      doc.coded = 1;
-                      doc.save();
-
                   } else { // If there is no more regular documents to be coded, see if the coder should still code IR documents
                     countries[req.params.country].findOne(
                       {
                         $and: [
-                               { 'dataset' : dataset },
-                               { 'reliability' : 1 },
+                               { 'codableBy' : '999' },
                                { "codes.coderId": { $ne : req.params.coder_id }}
                              ]
                       }, function(err, doc) {
@@ -211,9 +194,6 @@ router.route('/docs/:country/coder/:coder_id')
                             res.send(err);
                         } else if (doc) {
                             res.json(doc);
-                            doc.coded = 1;
-                            doc.save();
-
                         } else { // If no IR and regular documents remain, return this
                           res.json({ headline: 'No more articles to code', preintro:'',intro:'',subheadline:'',story:'',_id:'' });
                         }
