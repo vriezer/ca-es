@@ -1,7 +1,6 @@
  <!DOCTYPE html>
 <html>
-<body>
-
+<head>
 <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" type="text/css" rel="stylesheet" />
 <script type="text/javascript" src="http://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js"></script>
 <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/js/bootstrap.min.js"></script>
@@ -12,33 +11,75 @@
 <link href="https://surveyjs.azureedge.net/0.12.26/surveyeditor.css" type="text/css" rel="stylesheet" />
 <script src="https://surveyjs.azureedge.net/0.12.26/survey.ko.min.js"></script>
 <script src="https://surveyjs.azureedge.net/0.12.26/surveyeditor.min.js"></script>
+<script type="text/javascript" charset="utf-8">
+/*
+Creating list of surveys to edit in a dropdown menu, and setting the corresponding
+survey JSON on click
+*/
+var workspace = {};
+workspace['baseurl'] = 'http://localhost:3000/api/surveys/';
+$(document).ready(function() {
+  $.get(workspace['baseurl'], function(data) {
+    $.each(data, function(i, option) {
+            $('#countrySelect').append($('<option/>').attr("value", option.country).text(option.country));
+        });
+  });
+
+  $('#countrySelect').click(function(){
+    workspace['country'] = $(this).val();
+    $.get(workspace['baseurl']+workspace['country'], function(data) {
+      survey.text = JSON.stringify(data.json);
+  });
+});
+});
+  </script>
+
+</head>
+
+<body>
+
+<select id="countrySelect" style="position: absolute;top: 20px;right: 0;z-index:1;"><option/></select>
 <div id="surveyEditorContainer"></div>
 <script>
 
 
 var editorOptions = {
  // show the embeded survey tab. It is hidden by default
- showEmbededSurveyTab : true,
+ showEmbededSurveyTab : false,
  // hide the test survey tab. It is shown by default
  showTestSurveyTab : true,
  // hide the JSON text editor tab. It is shown by default
  showJSONEditorTab : true,
- // show the "Options" button menu. It is hidden by default 
- showOptions: true                          
+ // show the "Options" button menu. It is hidden by default
+ showOptions: true
 };
 // pass the editorOptions into the constructor. It is an optional parameter.
 var survey = new SurveyEditor.SurveyEditor("surveyEditorContainer", editorOptions);
 
-
-//set function on save callback
-editor.saveSurveyFunc = saveMySurvey;
-function saveMySurvey(){
-  var yourNewSurveyJSON = editor.text;
-  //send updated json in your storage  
+//Setting this callback will make visible the "Save" button
+survey.saveSurveyFunc = function() {
+    //save the survey JSON
+    alert(survey.text);
+    $.ajax({
+        type: "PUT",
+        url: workspace['baseurl']+workspace['country'],
+        contentType: "application/json",
+        data: survey.text,
+        success: function(response) {
+            if (response.error != 0) {
+              alert(response.message);
+            } else {
+              alert("Survey saved sucessfully")
+            }
+        },
+        error: function(){
+          alert("Response was not submitted");
+          window.location="/surveyjs.html";
+        }
+    });
 }
-editor.text = yourSurveyJSON;
-editor.loadSurvey(yourSurveyId);
+
 </script>
 
 </body>
-</html> 
+</html>

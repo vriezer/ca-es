@@ -92,15 +92,17 @@ var mongoose   = require('mongoose');
 // Setting up the connection to MongoDB
 mongoose.connect('mongodb://localhost:27017/documents', {useMongoClient: true});
 // Setting up models for each country, so they can access their own collection
-var template  = require('./models/document');
+var doctemplate  = require('./models/document');
+var surveytemplate = require('./models/survey');
 var countries = {};
-countries['no'] = mongoose.model('no', template, 'no');
-countries['nl'] = mongoose.model('nl', template, 'nl');
-countries['be'] = mongoose.model('be', template, 'be');
-countries['da'] = mongoose.model('da', template, 'da');
-countries['uk'] = mongoose.model('uk', template, 'uk');
-countries['subset'] = mongoose.model('subset', template, 'subset');
-var Document = mongoose.model('subset', template, 'subset');
+countries['no'] = mongoose.model('no', doctemplate, 'no');
+countries['nl'] = mongoose.model('nl', doctemplate, 'nl');
+countries['be'] = mongoose.model('be', doctemplate, 'be');
+countries['da'] = mongoose.model('da', doctemplate, 'da');
+countries['uk'] = mongoose.model('uk', doctemplate, 'uk');
+countries['subset'] = mongoose.model('subset', doctemplate, 'subset');
+// Using survey subset to save/set SurveyJS json
+countries['survey'] = mongoose.model('survey', surveytemplate, 'survey');
 // ROUTES FOR OUR API
 // =============================================================================
 var router = express.Router();
@@ -109,48 +111,8 @@ router.use(function(req, res, next) {
     // Currently, no logs have been enabled for the production server
     next(); // make sure we go to the next routes and don't stop here
 });
-
-// Routes for reading and creating a single document and
-// retrieving a list of documents (currently not used)
-// ----------------------------------------------------
-// router.route('/docs')
-//
-//
-// 	.post(function(req, res) {
-//
-// 		var document = new Document();		// create a new instance of the Document model
-// 		document.srcname = req.body.srcname;  // set the srcname for the document
-//
-// 		document.save(function(err) {
-// 			if (err)
-// 				res.send(err);
-//
-// 			res.json({ message: 'Document created!' });
-// 		});
-//
-//
-// 	})
-//
-// 	// list all documents (accessed at GET http://localhost:port/api/docs)
-// 	.get(function(req, res) {
-// 		countries[req.params.country].find(function(err, docs) {
-// 			if (err)
-// 				res.send(err);
-//
-// 			res.json(docs);
-// 		});
-// });
-//
-
 // Routes to access single documents for reading and writing
 router.route('/docs/:country/:doc_id')
-    // .get(function(req, res) {
-    //     countries[req.params.country].findById(req.params.doc_id, function(err, doc) {
-    //         if (err)
-    //             res.send(err);
-    //         res.json(doc);
-    //     });
-    // })
       .put(function(req, res) {
           if (countries[req.params.country]) {
           countries[req.params.country].findById(req.params.doc_id, function(err, doc) {
@@ -265,6 +227,63 @@ router.route('/docs/:country/coder/:coder_id')
         }
 
       })
+// Route to get list of survey JSONs
+router.route('/surveys')
+	.get(function(req, res) {
+		countries['survey'].find({},'country',{sort:{country: 1}},function(err, surveys) {
+			if (err)
+				res.send(err);
+
+			res.json(surveys);
+		});
+})
+
+	.post(function(req, res) {
+
+		var document = new countries['survey']();		// create a new instance of the Document model
+		document.country = req.body.country;
+    document.title = req.body.title;
+    document.json = req.body.json;
+
+		document.save(function(err) {
+			if (err)
+				res.send(err);
+
+			res.json({ message: 'Document created!' });
+		});
+
+
+	})
+router.route('/surveys/:survey_id')
+  .get(function(req, res) {
+      countries['survey'].findOne({
+        'country' : req.params.survey_id
+      }, function(err, doc) {
+          if (err)
+              res.send(err);
+          res.json(doc);
+      });
+  })
+
+  .put(function(req, res) {
+    countries['survey'].findOne({
+      'country' : req.params.survey_id
+    }, function(err, doc) {
+          if (err) {
+              res.json({ message: 'Query error, survey could not be founde. Please inform the administrator at erik.devries@uis.no', error: 1 });
+          } else if (req.body && doc) { // only update if there is something to be updated, and the document exists
+            doc.json = req.body;  // appending the current answers to the "coded" array
+            doc.save(function(err) {
+                if (err)
+                    res.json({ message: 'Survey not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2 });
+
+                res.json({ message: 'Document updated!', error: 0 });
+            });
+          } else {
+            res.json({ message: 'Survey doesn\'t exist or request body empty, please inform the administrator at erik.devries@uis.no', error: 3 });
+          }
+      });
+  });
 // REGISTER OUR ROUTES -------------------------------
 // all of our routes will be prefixed with /api
 app.use('/api', router);
