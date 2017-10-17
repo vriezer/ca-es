@@ -20,6 +20,15 @@ Query to get a daterange directly from a stringify
  }
 }
 
+To update a single value of coders' codings:
+
+db.subset.update({'_id': ObjectId('59c285fb875920283afb223e'), "codes.coderId": '2'},{$set: {"codes.$.cars": '6'}})
+
+To replace the entire coding of a single coder:
+
+db.subset.update({'_id': ObjectId('59c285fb875920283afb223e'), "codes.coderId": '2'},{ "$set": {"codes.$": {cars: "9","majorTopic": "bullshit"}}})
+
+
 */
 
 // BASE SETUP
@@ -116,7 +125,7 @@ router.route('/docs/:country/:doc_id')
                   res.json({ message: 'Query error, please inform the administrator at erik.devries@uis.no', error: 1 });
               } else if (req.body && doc) { // only update if there is something to be updated, and the document exists
                 doc.codes.push(req.body);  // appending the current answers to the "coded" array
-                doc.coded = 2; // setting this document as coded
+                doc.coded = 1; // setting this document as coded
                 doc.save(function(err) {
                     if (err)
                         res.json({ message: 'Document not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2 });
@@ -208,9 +217,9 @@ router.route('/docs/:country/coder/:coder_id')
 
       })
 // Route to get list of survey JSONs
-router.route('/surveys')
+router.route('/surveys/:country')
 	.get(function(req, res) {
-		countries['survey'].find({},'country',{sort:{country: 1}},function(err, surveys) {
+		countries['survey'].find({country: req.params.country},'title',{sort:{title: 1}},function(err, surveys) {
 			if (err)
 				res.send(err);
 
@@ -221,24 +230,24 @@ router.route('/surveys')
 	.post(function(req, res) {
 
 		var document = new countries['survey']();		// create a new instance of the Document model
-		document.country = req.body.country;
+		document.country = req.params.country;
     document.title = req.body.title;
     document.json = req.body.json;
-
+    document.active = req.body.active;
+    document.update = req.body.update;
 		document.save(function(err) {
 			if (err)
-				res.send(err);
+          res.json({ message: 'Survey not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2 });
 
-			res.json({ message: 'Document created!' });
+      res.json({ message: 'Document updated!', error: 0 });
 		});
 
 
 	})
-router.route('/surveys/:survey_id')
+router.route('/surveys/:country/:survey_id')
   .get(function(req, res) {
-      countries['survey'].findOne({
-        'country' : req.params.survey_id
-      }, function(err, doc) {
+      countries['survey'].findById(req.params.survey_id
+        , function(err, doc) {
           if (err)
               res.send(err);
           res.json(doc);
@@ -246,13 +255,16 @@ router.route('/surveys/:survey_id')
   })
 
   .put(function(req, res) {
-    countries['survey'].findOne({
-      'country' : req.params.survey_id
-    }, function(err, doc) {
+    countries['survey'].findById(req.params.survey_id
+      , function(err, doc) {
           if (err) {
               res.json({ message: 'Query error, survey could not be founde. Please inform the administrator at erik.devries@uis.no', error: 1 });
           } else if (req.body && doc) { // only update if there is something to be updated, and the document exists
-            doc.json = req.body;  // appending the current answers to the "coded" array
+            doc.title = req.body.title;
+            doc.json = req.body.json;
+            doc.active = req.body.active;
+            doc.update = req.body.update;
+
             doc.save(function(err) {
                 if (err)
                     res.json({ message: 'Survey not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2 });

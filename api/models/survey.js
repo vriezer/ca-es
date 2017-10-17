@@ -9,7 +9,10 @@ var Schema     = mongoose.Schema;
 
 var SurveySchema   = new Schema({
       country: String,
-      json: Object,
+      title: String,
+      active: Number,
+      update: Number,
+      json: Object
 });
 
 module.exports = SurveySchema;

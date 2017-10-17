@@ -78,7 +78,6 @@ $(document).ready(function() {
     opacity: 1
 }, 500);
   start = (new Date()).getTime(); /* Getting start time of coding process*/
-  var coderName = "input[name='coderId_sq_104']";
   var maxSentence = 7; /*Setting the cutoff for article body length*/
 /*Preventing triple-click selection of paragraphs in article text
 (because it messes up the text marking)*/
@@ -200,7 +199,6 @@ $(".sv_complete_btn_custom").click(function() {
       survey.completeLastPage();
       var resultAsString = JSON.stringify(survey.data);
       alert(resultAsString);
-      alert(url);
       $.ajax({
           type: "PUT",
           url: url,

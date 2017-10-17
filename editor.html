@@ -19,26 +19,54 @@ survey JSON on click
 var workspace = {};
 workspace['baseurl'] = 'http://localhost:3000/api/surveys/';
 $(document).ready(function() {
-  $.get(workspace['baseurl'], function(data) {
+  workspace['country'] = window.location.hash.substr(1);
+  $.get(workspace['baseurl']+workspace['country'], function(data) {
     $.each(data, function(i, option) {
-            $('#countrySelect').append($('<option/>').attr("value", option.country).text(option.country));
+            $('#countrySelect').append($('<option/>').attr("value", option._id).text(option.title));
         });
   });
 
-  $('#countrySelect').click(function(){
-    workspace['country'] = $(this).val();
-    $.get(workspace['baseurl']+workspace['country'], function(data) {
+  $("#countrySelect").on("click", "option", function () {
+    workspace['_id'] = $(this).val();
+    $('#sv_title').val($(this).text());
+    $.get(workspace['baseurl']+workspace['country']+'/'+workspace['_id'], function(data) {
       survey.text = JSON.stringify(data.json);
+      if (data.active) {
+        $('#sv_active').prop('checked', true);
+      } else {
+        $('#sv_active').prop('checked', false);
+      }
+      if (data.update) {
+        $('#sv_update').prop('checked', true);
+      } else {
+        $('#sv_update').prop('checked', false);
+      }
+    });
   });
 });
-});
   </script>
-
+<style>
+#wrapsettings *{
+  display:inline-block;
+}
+#wrapsettings p{
+  margin-right: 10px;
+}
+#wrapsettings option {
+    display: block;
+}
+</style>
 </head>
 
 <body>
 
-<select id="countrySelect" style="position: absolute;top: 20px;right: 0;z-index:1;"><option/></select>
+<div id="wrapsettings" style="position: absolute;top: 20px;right: 0;z-index:1;">
+  <p>Set name for new survey</p><input id="sv_title" type="text" name="title" value="">
+  <p>Set current survey as active</p><input id="sv_active" type="checkbox" name="active" value="">
+  <p>Use survey to update existing codings</p><input id="sv_update" type="checkbox" name="update" value="">
+  <p>Select existing survey:</p> <select id="countrySelect"><option/></select>
+
+</div>
 <div id="surveyEditorContainer"></div>
 <script>
 
@@ -60,23 +88,55 @@ var survey = new SurveyEditor.SurveyEditor("surveyEditorContainer", editorOption
 survey.saveSurveyFunc = function() {
     //save the survey JSON
     alert(survey.text);
-    $.ajax({
-        type: "PUT",
-        url: workspace['baseurl']+workspace['country'],
-        contentType: "application/json",
-        data: survey.text,
-        success: function(response) {
-            if (response.error != 0) {
-              alert(response.message);
-            } else {
-              alert("Survey saved sucessfully")
+    if ($('#sv_active').is(":checked")) {
+        var active = 1;
+    } else {
+      var active = 0;
+    }
+    if ($('#sv_update').is(":checked")) {
+        var update = 1;
+    } else {
+      var update = 0;
+    }
+    var title = $("#sv_title").val();
+    if ($("#countrySelect").val()) {
+      workspace['surveydata'] = '{"active": '+active+',"update" :'+update+',"title" :"'+title+'","json" :'+survey.text+'}';
+      $.ajax({
+          type: "PUT",
+          url: workspace['baseurl']+workspace['country']+'/'+workspace['_id'],
+          contentType: "application/json",
+          data: workspace['surveydata'],
+          success: function(response) {
+              if (response.error != 0) {
+                alert(response.message);
+              } else {
+                alert("Survey updated sucessfully")
+              }
+          },
+          error: function(){
+            alert("Response was not submitted");
+          }
+      });
+    } else {
+        workspace['surveydata'] = '{"active": '+active+',"update" :'+update+',"title" :"'+title+'","country" :"'+workspace['country']+'","json" :'+survey.text+'}';
+        $.ajax({
+            type: "POST",
+            url: workspace['baseurl']+workspace['country'],
+            contentType: "application/json",
+            data: workspace['surveydata'],
+            success: function(response) {
+                if (response.error != 0) {
+                  alert(response.message);
+                } else {
+                  alert("Survey created sucessfully")
+                }
+            },
+            error: function(){
+              alert("Response was not submitted");
             }
-        },
-        error: function(){
-          alert("Response was not submitted");
-          window.location="/surveyjs.html";
-        }
-    });
+        });
+    }
+
 }
 
 </script>
