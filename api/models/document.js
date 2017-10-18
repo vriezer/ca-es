@@ -12,7 +12,6 @@ var DocumentSchema   = new Schema({
       byline: String,
       coded: Number,
       contentid: String,
-      dataset: Number,
       dayofweek: String,
       docdate: String,
       edition: String,

@@ -4,7 +4,7 @@
 <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" type="text/css" rel="stylesheet" />
 <script type="text/javascript" src="http://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js"></script>
 <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/js/bootstrap.min.js"></script>
-
+<script type="text/javascript" src="js/jquery.confirm.min.js"></script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/knockout/3.3.0/knockout-min.js"></script>
 
@@ -17,7 +17,7 @@ Creating list of surveys to edit in a dropdown menu, and setting the correspondi
 survey JSON on click
 */
 var workspace = {};
-workspace['baseurl'] = 'http://localhost:3000/api/surveys/';
+workspace['baseurl'] = 'http://linux01.uis.no/api/surveys/';
 $(document).ready(function() {
   workspace['country'] = window.location.hash.substr(1);
   $.get(workspace['baseurl']+workspace['country'], function(data) {
@@ -25,7 +25,35 @@ $(document).ready(function() {
             $('#countrySelect').append($('<option/>').attr("value", option._id).text(option.title));
         });
   });
-
+ $("#sv_delete").confirm({
+      text: "Are you sure you want to delete this survey?",
+      title: "Confirmation required",
+      confirm: function(button) {
+        $.ajax({
+            type: "DELETE",
+            url: workspace['baseurl']+workspace['country']+'/'+workspace['_id'],
+            contentType: "application/json",
+            success: function(response) {
+                if (response.error != 0) {
+                  alert(response.message);
+                } else {
+                  alert("Survey deleted sucessfully")
+                }
+            },
+            error: function(){
+              alert("Survey was not deleted");
+            }
+        });
+      },
+      cancel: function(button) {
+      },
+      confirmButton: "Yes",
+      cancelButton: "No",
+      post: false,
+      confirmButtonClass: "btn-danger",
+      cancelButtonClass: "btn-success",
+      dialogClass: "modal-dialog modal-lg" // Bootstrap classes for large modal
+  });
   $("#countrySelect").on("click", "option", function () {
     workspace['_id'] = $(this).val();
     $('#sv_title').val($(this).text());
@@ -65,6 +93,7 @@ $(document).ready(function() {
   <p>Set current survey as active</p><input id="sv_active" type="checkbox" name="active" value="">
   <p>Use survey to update existing codings</p><input id="sv_update" type="checkbox" name="update" value="">
   <p>Select existing survey:</p> <select id="countrySelect"><option/></select>
+  <button id="sv_delete" class="btn btn-danger">Delete current survey</button>
 
 </div>
 <div id="surveyEditorContainer"></div>
@@ -129,6 +158,7 @@ survey.saveSurveyFunc = function() {
                   alert(response.message);
                 } else {
                   alert("Survey created sucessfully")
+                  location.reload();
                 }
             },
             error: function(){

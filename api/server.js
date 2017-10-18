@@ -49,7 +49,7 @@ If both match, a intercoder reliability document is served, otherwise a
 regular document is served.
 
 Example: The value of staticint does not matter, as long as it is a constant,
-positive integer. When setting maxint to 10, the chances of randint returning
+positive integer with a lower value than maxint. When setting maxint to 10, the chances of randint returning
 the same integer as staticint is 1/10, so 10% of the documents served will be
 intercoder reliability toducments.
 
@@ -100,12 +100,13 @@ mongoose.connect('mongodb://localhost:27017/documents', {useMongoClient: true});
 var doctemplate  = require('./models/document');
 var surveytemplate = require('./models/survey');
 var countries = {};
+var codingcount = {};
 countries['no'] = mongoose.model('no', doctemplate, 'no');
 countries['nl'] = mongoose.model('nl', doctemplate, 'nl');
 countries['be'] = mongoose.model('be', doctemplate, 'be');
 countries['da'] = mongoose.model('da', doctemplate, 'da');
 countries['uk'] = mongoose.model('uk', doctemplate, 'uk');
-countries['subset'] = mongoose.model('subset', doctemplate, 'subset');
+countries['test'] = mongoose.model('test', doctemplate, 'test');
 // Using survey subset to save/set SurveyJS json
 countries['survey'] = mongoose.model('survey', surveytemplate, 'survey');
 // ROUTES FOR OUR API
@@ -216,6 +217,38 @@ router.route('/docs/:country/coder/:coder_id')
         }
 
       })
+
+//Route to get the number of coded/remaining articles
+router.route('/docs/:country/coder/:coder_id/count')
+        .get(function(req, res) {
+          if (countries[req.params.country]) {
+            countries[req.params.country].aggregate (
+
+                    {$match:
+                      {$or: [
+                        {codableBy: '2'},
+                        {codableBy: '999'}
+                      ]
+                      }
+                    },
+                    {$group: {
+                      _id:{ "$cond": [{ "$gt": [ "$codes.coderId", null ] }, {$in: ["2", "$codes.coderId"]}, false ] },
+                      count: { $sum: 1 }
+                      }
+                    }
+
+            , function (err, result) {
+                  if (err) {
+                      res.send(err);
+                  }
+                  res.json(result);
+          });
+        } else {
+          res.json({ message: 'No model exists for handling this query, please inform the administrator at erik.devries@uis.no', error: 1 });
+        }
+
+      })
+
 // Route to get list of survey JSONs
 router.route('/surveys/:country')
 	.get(function(req, res) {
@@ -245,13 +278,23 @@ router.route('/surveys/:country')
 
 	})
 router.route('/surveys/:country/:survey_id')
+
   .get(function(req, res) {
+    if (req.params.survey_id == "active") {
+      countries['survey'].findOne({country: req.params.country, active: 1}
+        , function(err, doc) {
+          if (err)
+              res.send(err);
+          res.json(doc);
+      });
+    } else {
       countries['survey'].findById(req.params.survey_id
         , function(err, doc) {
           if (err)
               res.send(err);
           res.json(doc);
       });
+    }
   })
 
   .put(function(req, res) {
@@ -275,7 +318,19 @@ router.route('/surveys/:country/:survey_id')
             res.json({ message: 'Survey doesn\'t exist or request body empty, please inform the administrator at erik.devries@uis.no', error: 3 });
           }
       });
-  });
+  })
+  .delete(function(req, res) {
+    countries['survey'].findByIdAndRemove(req.params.survey_id
+      , function(err, doc) {
+          if (err) {
+              res.json({ message: 'Query error, survey could not be found. Please inform the administrator at erik.devries@uis.no', error: 1 });
+          } else {
+            res.json({ message: 'Survey deleted', error: 0 });
+          }
+        }
+      )
+    });
+
 // REGISTER OUR ROUTES -------------------------------
 // all of our routes will be prefixed with /api
 app.use('/api', router);
