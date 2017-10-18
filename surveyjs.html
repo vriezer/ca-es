@@ -67,7 +67,7 @@ var start;
 var workspace = {};
 var type = window.location.hash.substr(1);
 var parts = type.split("&");
-workspace['baseurl'] = 'http://linux01.uis.no/api';
+workspace['baseurl'] = 'http://localhost:3000/api';
 workspace['country'] = parts[1];
 workspace['coderId'] = parts[0]; // -> articles
 $(document).ready(function() {
@@ -214,7 +214,7 @@ $(".sv_complete_btn_custom").click(function() {
   }, 500, function() {
       survey.completeLastPage();
       var resultAsString = JSON.stringify(survey.data);
-      alert(resultAsString);
+//      alert(resultAsString);
       $.ajax({
           type: "PUT",
           url: url,

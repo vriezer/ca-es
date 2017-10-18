@@ -226,13 +226,13 @@ router.route('/docs/:country/coder/:coder_id/count')
 
                     {$match:
                       {$or: [
-                        {codableBy: '2'},
+                        {codableBy: req.params.coder_id},
                         {codableBy: '999'}
                       ]
                       }
                     },
                     {$group: {
-                      _id:{ "$cond": [{ "$gt": [ "$codes.coderId", null ] }, {$in: ["2", "$codes.coderId"]}, false ] },
+                      _id:{ "$cond": [{ "$gt": [ "$codes.coderId", null ] }, {$in: [req.params.coder_id, "$codes.coderId"]}, false ] },
                       count: { $sum: 1 }
                       }
                     }
