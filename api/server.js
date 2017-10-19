@@ -143,6 +143,69 @@ router.route('/docs/:country/:doc_id')
       });
 
 
+// Route to download data
+router.route('/download')
+.put(function(req, res) {
+    if (req.body.docdateMin) {
+      req.body['docdate'] = {"$gte": req.body.docdateMin,"$lt": req.body.docdateMax}
+    }
+    if (req.body.codedateMin) {
+      req.body["codes.timeCoded"] =  {"$gte": req.body.codedateMin,"$lt": req.body.codedateMax}
+    }
+    if (req.body.codableBy == false) {
+      delete req.body.codableBy;
+    }
+    if (req.body.coded == true) {
+      req.body.coded = 1;
+    }
+    if (req.body.coded == false) {
+      req.body.coded = 0;
+    }
+    delete req.body.docdateMin;
+    delete req.body.docdateMax;
+    delete req.body.codedateMin;
+    delete req.body.codedateMax;
+    var country = req.body.country;
+    delete req.body.country
+    countries[country].find( // Return the first document that matches the query below
+      req.body
+, function(err, doc) {
+        if (err) {
+            res.send(err);
+        } else { // Returning document if one is found
+            res.json(doc);
+        }
+  });
+})
+// getting srcid listing for country
+router.route('/listings/:country/srcname')
+  .get(function(req, res){
+    countries[req.params.country].distinct( // Return the first document that matches the query below
+      "srcname"
+    , function(err, doc) {
+            if (err) {
+                res.send(err);
+            } else { // Returning document if one is found
+                res.json(doc);
+            }
+      });
+  })
+
+  // getting coder names and id listing for country
+  router.route('/listings/:country/coders')
+    .get(function(req, res){
+      countries['survey'].distinct( // Return the first document that matches the query below
+        // For this to work, the coder id question should always be the first in the survey
+        // Also, coders are fetched from the active, non-update survey
+        "json.pages.elements.0.elements.0.choices",{country:req.params.country, active: 1, update: 0}
+      , function(err, doc) {
+              if (err) {
+                  res.send(err);
+              } else { // Returning document if one is found
+                  res.json(doc);
+              }
+        });
+    })
 
 // Getting a random document for that specific coder to code, either a regular
 // document or an intercoder reliability document

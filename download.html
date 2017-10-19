@@ -1,0 +1,155 @@
+ <!DOCTYPE html>
+<html>
+<head>
+  <script src="js/jquery.min.js"></script>
+  <script src="js/survey.jquery.min.js"></script>
+  <link rel="stylesheet" type="text/css" href="css/ColorPicker.css" />
+  <script type="text/javascript" src="js/ColorPicker.js"></script>
+  <script type="text/javascript" src="js/TextHighlighter.min.js"></script>
+  <link href="css/bootstrap.min.css" rel="stylesheet" integrity="sha384-Xqcy5ttufkC3rBa8EdiAyA1VgOGrmel2Y+wxm4K3kI3fcjTWlDWrlnxyD6hOi3PF" crossorigin="anonymous">
+  <script src="https://code.jquery.com/ui/1.11.4/jquery-ui.min.js"></script>
+<link href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.8.18/themes/smoothness/jquery-ui.css" type="text/css" rel="stylesheet" />
+<style>
+/*Styling a flex wrapper around the elements*/
+#container {
+  display: flex;
+  flex-wrap: wrap;
+  opacity: 0;
+}
+#surveyContainer {
+  width: 560px;
+}
+/*Flexing the textbox*/
+body {
+  color: white;
+}
+label, .radio label, .checkbox label, .help-block {
+    font-size: 14px;
+}
+.hiddenpanel {
+    width: 0 !important;
+    height: 0 !important;
+    overflow: hidden;
+    position: absolute;
+}
+</style>
+  <script type="text/javascript" charset="utf-8">
+/*Setting up workspace variables like base url and country*/
+var workspace = {};
+workspace['country'] = window.location.hash.substr(1);
+workspace['baseurl'] = 'http://localhost:3000/api';
+$(document).ready(function() {
+
+  $('#container').animate({ // Eye-candy
+    opacity: 1
+}, 500);
+survey.setValue('country', workspace['country']);
+      });
+  </script>
+</head>
+<body>
+<div id="container">
+<div id="surveyContainer"></div>
+<div id="surveyResult"></div>
+</div>
+<script>
+/*Setting up the surveyJS instance*/
+Survey.Survey.cssType = "bootstrap";
+Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
+
+Survey.JsonObject.metaData.addProperty("dropdown", {name: "dateFormat", default: "mm/dd/yy", choices: ["mm/dd/yy", "yy-mm-dd", "d M, y", "d MM, y", "DD, d MM, yy", "'day' d 'of' MM 'in the year' yy"]});
+
+var widget = {
+    name: "datepicker",
+    htmlTemplate: "<input class='widget-datepicker' type='text' style='width: 100%;'>",
+    isFit: function(question) {
+        return question.getType() === 'text' && question.inputType === 'date';
+    },
+    afterRender: function(question, el) {
+        var $el;
+
+        var $el = $(el).find(".widget-datepicker");
+
+        var widget = $el.datepicker({
+            dateFormat: 'yy-mm-dd',
+            onSelect: function(dateText) {
+                question.value = dateText;
+            }
+        });
+        question.valueChangedCallback = function() {
+            widget.datepicker('setDate', new Date(question.value));
+        }
+    },
+    willUnmount: function(question, el) {
+
+        $(el).find('.widget-datepicker').datepicker("destroy");
+
+    }
+}
+
+
+
+Survey.CustomWidgetCollection.Instance.addCustomWidget(widget);
+
+var myCss = {
+"footer": "panel-footer-stock",
+  "panel": {
+		"title": "",
+		"container": "hiddenpanel"
+	}
+};
+$.ajax({
+     async: false,
+     type: 'GET',
+     url: workspace['baseurl']+'/surveys/download/active',
+     success: function(data) {
+          workspace['surveyJSON'] = JSON.stringify(data.json);
+     }
+});
+
+function saveFile (name, type, data) {
+    if (data != null && navigator.msSaveBlob)
+        return navigator.msSaveBlob(new Blob([data], { type: type }), name);
+    var a = $("<a style='display: none;'/>");
+    var url = window.URL.createObjectURL(new Blob([data], {type: type}));
+    a.attr("href", url);
+    a.attr("download", name);
+    $("body").append(a);
+    a[0].click();
+    window.URL.revokeObjectURL(url);
+    a.remove();
+}
+
+var survey = new Survey.Model(workspace['surveyJSON']);
+
+var q = survey.getQuestionByName('srcname');
+q.choicesByUrl.url = workspace['baseurl']+'/listings/'+workspace['country']+'/srcname';
+q.choicesByUrl.run();
+var q = survey.getQuestionByName('codes.coderId');
+q.choicesByUrl.url = workspace['baseurl']+'/listings/'+workspace['country']+'/coders';
+q.choicesByUrl.run();
+survey.onComplete.add(function(result) {
+  var resultAsString = JSON.stringify(survey.data);
+  alert(resultAsString);
+  $.ajax({
+      type: "PUT",
+      url: workspace['baseurl']+'/download',
+      contentType: "application/json",
+      data: resultAsString,
+      success: function(response) {
+            alert(JSON.stringify(response));
+            saveFile("data.json", "data:attachment/text", JSON.stringify(response));
+            location.reload();
+      },
+      error: function(){
+        alert("Response was not submitted");
+        location.reload();
+      }
+  });});
+$("#surveyContainer").Survey({
+    model:survey,
+    css: myCss
+});
+</script>
+</body>
+</html>
