@@ -28,7 +28,35 @@ To replace the entire coding of a single coder:
 
 db.subset.update({'_id': ObjectId('59c285fb875920283afb223e'), "codes.coderId": '2'},{ "$set": {"codes.$": {cars: "9","majorTopic": "bullshit"}}})
 
+To order get data out of the database, especially IR documents:
 
+[
+ {
+  "$match": {
+   "codes": {
+    "$exists": 1
+   },
+   "reliability": {
+    "$exists": 1
+   }
+  }
+ },
+ {
+  "$unwind": "$codes"
+ },
+ {
+  "$sort": {
+   "codes.coderId": -1
+  }
+ },
+  {"$project": {"codes": 1, "_id": 1}}
+]
+
+This will give a csv/json file with one coder per document/row (including
+any projection data). So for a single IR document with 5 coders, it will provide
+5 rows/documents, each with the exact same document data, but with coding data
+from different coders. Most importantly, because of this, the articleId field is
+now redundant, and will no longer be used during coding.
 */
 
 // BASE SETUP
@@ -125,13 +153,14 @@ router.route('/docs/:country/:doc_id')
               if (err) {
                   res.json({ message: 'Query error, please inform the administrator at erik.devries@uis.no', error: 1 });
               } else if (req.body && doc) { // only update if there is something to be updated, and the document exists
-                doc.codes.push(req.body);  // appending the current answers to the "coded" array
+                doc.codes.push(req.body);  // appending the current answers to the "codes" array
                 doc.coded = 1; // setting this document as coded
                 doc.save(function(err) {
-                    if (err)
-                        res.json({ message: 'Document not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2 });
-
+                    if (err) {
+                        res.json({ message: 'Document not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2, errormessage: err });
+                    } else {
                     res.json({ message: 'Document updated!', error: 0 });
+                    }
                 });
               } else {
                 res.json({ message: 'Document doesn\'t exist or request body empty, please inform the administrator at erik.devries@uis.no', error: 3 });
@@ -316,10 +345,11 @@ router.route('/docs/:country/coder/:coder_id/count')
 router.route('/surveys/:country')
 	.get(function(req, res) {
 		countries['survey'].find({country: req.params.country},'title',{sort:{title: 1}},function(err, surveys) {
-			if (err)
+			if (err) {
 				res.send(err);
-
+      } else {
 			res.json(surveys);
+      }
 		});
 })
 
@@ -332,10 +362,11 @@ router.route('/surveys/:country')
     document.active = req.body.active;
     document.update = req.body.update;
 		document.save(function(err) {
-			if (err)
+			if (err) {
           res.json({ message: 'Survey not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2 });
-
+      } else {
       res.json({ message: 'Document updated!', error: 0 });
+      }
 		});
 
 
@@ -346,16 +377,20 @@ router.route('/surveys/:country/:survey_id')
     if (req.params.survey_id == "active") {
       countries['survey'].findOne({country: req.params.country, active: 1}
         , function(err, doc) {
-          if (err)
+          if (err) {
               res.send(err);
+          } else {
           res.json(doc);
+          }
       });
     } else {
       countries['survey'].findById(req.params.survey_id
         , function(err, doc) {
-          if (err)
+          if (err) {
               res.send(err);
+          } else {
           res.json(doc);
+          }
       });
     }
   })
@@ -372,10 +407,11 @@ router.route('/surveys/:country/:survey_id')
             doc.update = req.body.update;
 
             doc.save(function(err) {
-                if (err)
+                if (err) {
                     res.json({ message: 'Survey not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2 });
-
+                } else {
                 res.json({ message: 'Document updated!', error: 0 });
+                }
             });
           } else {
             res.json({ message: 'Survey doesn\'t exist or request body empty, please inform the administrator at erik.devries@uis.no', error: 3 });

@@ -33,6 +33,7 @@ var DocumentSchema   = new Schema({
       txtid: String,
       uuid: String,
       xupper: String,
+      codableBy: String,
       codes: Array,
       computercodes: Array,
 
