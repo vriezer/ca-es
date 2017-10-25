@@ -98,11 +98,6 @@ function setPage() {
       model:workspace['survey'],
       css: myCss
   });
-
-
-  $('#container').animate({ // Eye-candy
-    opacity: 0
-  }, 500);
 $.getJSON(workspace['baseurl']+'/docs/'+workspace['country']+'/coder/'+workspace['coderId']+'/count', function (data) {
     var codecounts = new Array();
     $.each(data, function (index, value) {

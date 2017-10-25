@@ -67,7 +67,7 @@ var express    = require('express');        // call express
 var app        = express();                 // define our app using express
 var bodyParser = require('body-parser');
 var cors       = require('cors')
-
+var jsonexport = require('jsonexport');     // For generating csv files
 
 /*
 Regarding intercoder reliability documents: These are served out randomly based
@@ -195,17 +195,55 @@ router.route('/download')
     delete req.body.codedateMin;
     delete req.body.codedateMax;
     var country = req.body.country;
+    var format = req.body.format;
     delete req.body.country
-    countries[country].find( // Return the first document that matches the query below
-      req.body
-, function(err, doc) {
-        if (err) {
-            res.send(err);
-        } else { // Returning document if one is found
-            res.json(doc);
-        }
-  });
+    delete req.body.format
+    if (format == "csv") {
+      countries[country].aggregate( // Return the first document that matches the query below
+        [
+         {
+          "$match": req.body
+         },
+         {
+          "$unwind": "$codes"
+         },
+         {
+          "$sort": {
+           "codes.coderId": -1
+          }
+         }
+        ]
+
+  , function(err, doc) {
+          if (err) {
+              res.send(err);
+          } else { // Returning document if one is found
+            var jsonstr = JSON.stringify(doc);
+            jsonexport(JSON.parse(jsonstr),function(err, csv){
+              if(err) {
+                res.send(err);
+              } else {
+                res.send(csv);
+              }
+            });
+          }
+    });
+
+    }
+    if (format == "json") {
+      countries[country].find( // Return the first document that matches the query below
+        req.body
+        , function(err, doc) {
+          if (err) {
+              res.send(err);
+          } else { // Returning document if one is found
+              res.json(doc);
+          }
+    });
+
+  } 
 })
+
 // getting srcid listing for country
 router.route('/listings/:country/srcname')
   .get(function(req, res){
