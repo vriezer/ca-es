@@ -69,10 +69,10 @@ var parts = type.split("&");
 workspace['baseurl'] = 'http://linux01.uis.no/api';
 workspace['country'] = parts[1];
 workspace['coderId'] = parts[0]; // -> articles
-workspace['start'] = (new Date()).getTime(); /* Getting start time of coding process*/
 workspace['maxSentence'] = 7; /*Setting the cutoff for article body length*/
 
 function setPage() {
+  workspace['start'] = (new Date()).getTime(); /* Getting start time of coding process*/
   /*Setting up the surveyJS instance*/
   Survey.Survey.cssType = "bootstrap";
   Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
@@ -164,7 +164,7 @@ $(document).on("click",".sv_complete_btn_custom", function() {
       workspace['survey'].completeLastPage();
       var resultAsString = JSON.stringify(workspace['survey'].data);
 //      alert(url);
-//      alert(resultAsString);
+     alert(resultAsString);
       $.ajax({
           type: "PUT",
           url: url,
