@@ -53,6 +53,7 @@ survey.setValue('country', workspace['country']);
 <div id="surveyResult"></div>
 </div>
 <script>
+function setPage() {
 /*Setting up the surveyJS instance*/
 Survey.Survey.cssType = "bootstrap";
 Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
@@ -138,11 +139,11 @@ survey.onComplete.add(function(result) {
         data: resultAsString,
         success: function(response) {
               saveFile("data.json", "data:attachment/text", JSON.stringify(response));
-              location.reload();
+              setPage();
         },
         error: function(){
           alert("Response was not submitted");
-          location.reload();
+          setPage();
         }
     });
   }
@@ -154,11 +155,11 @@ survey.onComplete.add(function(result) {
         data: resultAsString,
         success: function(response) {
               saveFile("data.csv", "data:attachment/text", response);
-              location.reload();
+              setPage();
         },
         error: function(){
           alert("Response was not submitted");
-          location.reload();
+          setPage();
         }
     });
   }
@@ -167,6 +168,7 @@ $("#surveyContainer").Survey({
     model:survey,
     css: myCss
 });
+}
 </script>
 </body>
 </html>
