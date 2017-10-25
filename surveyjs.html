@@ -164,7 +164,7 @@ $(document).on("click",".sv_complete_btn_custom", function() {
       workspace['survey'].completeLastPage();
       var resultAsString = JSON.stringify(workspace['survey'].data);
 //      alert(url);
-     alert(resultAsString);
+//     alert(resultAsString);
       $.ajax({
           type: "PUT",
           url: url,
