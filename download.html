@@ -39,7 +39,7 @@ var workspace = {};
 workspace['country'] = window.location.hash.substr(1);
 workspace['baseurl'] = 'http://linux01.uis.no/api';
 $(document).ready(function() {
-
+  setPage()
   $('#container').animate({ // Eye-candy
     opacity: 1
 }, 500);
@@ -121,17 +121,17 @@ function saveFile (name, type, data) {
     a.remove();
 }
 
-workspace['survey'] = new Survey.Model(workspace['surveyJSON']);
-
-var q = workspace['survey'].getQuestionByName('srcname');
+survey= new Survey.Model(workspace['surveyJSON']);
+workspace['survey'] = survey
+var q = survey.getQuestionByName('srcname');
 q.choicesByUrl.url = workspace['baseurl']+'/listings/'+workspace['country']+'/srcname';
 q.choicesByUrl.run();
-var q = workspace['survey'].getQuestionByName('codes.coderId');
+var q = survey.getQuestionByName('codes.coderId');
 q.choicesByUrl.url = workspace['baseurl']+'/listings/'+workspace['country']+'/coders';
 q.choicesByUrl.run();
-workspace['survey'].onComplete.add(function(result) {
-  var resultAsString = JSON.stringify(workspace['survey'].data);
-  if (workspace['survey'].data.format == "json") {
+survey.onComplete.add(function(result) {
+  var resultAsString = JSON.stringify(survey.data);
+  if (survey.data.format == "json") {
     $.ajax({
         type: "PUT",
         url: workspace['baseurl']+'/download',
@@ -147,7 +147,7 @@ workspace['survey'].onComplete.add(function(result) {
         }
     });
   }
-  if (workspace['survey'].data.format == "csv") {
+  if (survey.data.format == "csv") {
     $.ajax({
         type: "PUT",
         url: workspace['baseurl']+'/download',
@@ -165,7 +165,7 @@ workspace['survey'].onComplete.add(function(result) {
   }
 });
 $("#surveyContainer").Survey({
-    model:workspace['survey'],
+    model:survey,
     css: myCss
 });
 }
