@@ -198,7 +198,7 @@ router.route('/download')
     var format = req.body.format;
     delete req.body.country
     delete req.body.format
-    if (format == "csv" && req.body.coded == 1) {
+    if (format == "csv" && (req.body.coded == 1 || req.body.codableBy == '999') {
       countries[country].aggregate( // Return the first document that matches the query below
         [
          {
