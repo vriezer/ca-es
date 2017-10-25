@@ -130,7 +130,6 @@ q.choicesByUrl.url = workspace['baseurl']+'/listings/'+workspace['country']+'/co
 q.choicesByUrl.run();
 survey.onComplete.add(function(result) {
   var resultAsString = JSON.stringify(survey.data);
-  alert(resultAsString);
   if (survey.data.format == "json") {
     $.ajax({
         type: "PUT",
@@ -138,7 +137,6 @@ survey.onComplete.add(function(result) {
         contentType: "application/json",
         data: resultAsString,
         success: function(response) {
-              alert(JSON.stringify(response));
               saveFile("data.json", "data:attachment/text", JSON.stringify(response));
               location.reload();
         },
@@ -155,7 +153,6 @@ survey.onComplete.add(function(result) {
         contentType: "application/json",
         data: resultAsString,
         success: function(response) {
-              alert(response);
               saveFile("data.csv", "data:attachment/text", response);
               location.reload();
         },
