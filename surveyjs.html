@@ -73,6 +73,13 @@ workspace['maxSentence'] = 7; /*Setting the cutoff for article body length*/
 
 function setPage() {
   workspace['start'] = (new Date()).getTime(); /* Getting start time of coding process*/
+  $('#txt-count').empty();
+  $('#txt-meta').empty();
+  $('#txt-title').empty();
+  $('#txt-subtitle').empty();
+  $('#txt-intro').empty();
+  $('#txt-body').empty();
+
   /*Setting up the surveyJS instance*/
   Survey.Survey.cssType = "bootstrap";
   Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
@@ -106,16 +113,10 @@ $.getJSON(workspace['baseurl']+'/docs/'+workspace['country']+'/coder/'+workspace
   var coded = codecounts[1];
   var uncoded = codecounts[0];
   var total = uncoded + coded;
-  $('#txt-count').empty();
   $('#txt-count').text(coded+'/'+total+' documents coded. '+uncoded+' remaining');
 });
 
 /*Getting and displaying the article after a coder has been selected*/
-    $('#txt-meta').empty();
-    $('#txt-title').empty();
-    $('#txt-subtitle').empty();
-    $('#txt-intro').empty();
-    $('#txt-body').empty();
     $.get(workspace['baseurl']+'/docs/'+workspace['country']+'/coder/'+workspace['coderId'], function(data) {
     workspace['artcode'] = data._id;
     $('#txt-meta').text('ID:'+data._id+'   Publication date: '+new Date(data.docdate).toLocaleDateString());
