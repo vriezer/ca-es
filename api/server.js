@@ -182,7 +182,7 @@ router.route('/download')
       req.body["codes.timeCoded"] =  {"$gte": req.body.codedateMin,"$lt": req.body.codedateMax}
     }
     if (req.body.codableBy == false) {
-      delete req.body.codableBy;
+      req.body.codableBy = {$ne: '999'};
     }
     if (req.body.coded == true) {
       req.body.coded = 1;
