@@ -198,39 +198,7 @@ router.route('/download')
     var format = req.body.format;
     delete req.body.country
     delete req.body.format
-    if (format == "csv" && (req.body.coded == 1 || req.body.codableBy == '999')) {
-      countries[country].aggregate( // Return the first document that matches the query below
-        [
-         {
-          "$match": req.body
-         },
-         {
-          "$unwind": "$codes"
-         },
-         {
-          "$sort": {
-           "codes.coderId": -1
-          }
-         }
-        ]
-
-  , function(err, doc) {
-          if (err) {
-              res.send(err);
-          } else { // Returning document if one is found
-            var jsonstr = JSON.stringify(doc);
-            jsonexport(JSON.parse(jsonstr),function(err, csv){
-              if(err) {
-                res.send(err);
-              } else {
-                res.send(csv);
-              }
-            });
-          }
-    });
-
-  } else {
-      countries[country].find( // Return the first document that matches the query below
+    countries[country].find( // Return the first document that matches the query below
         req.body
         , function(err, doc) {
           if (err) {
@@ -238,7 +206,7 @@ router.route('/download')
           } else { // Returning document if one is found
             if (format == "csv") {
               var jsonstr = JSON.stringify(doc);
-              jsonexport(JSON.parse(jsonstr),function(err, csv){
+              jsonexport(JSON.parse(jsonstr),{fillGaps: true},function(err, csv){
                 if(err) {
                   res.send(err);
                 } else {
@@ -251,7 +219,6 @@ router.route('/download')
           }
     });
 
-  }
 })
 
 // getting srcid listing for country
