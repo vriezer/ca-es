@@ -121,17 +121,17 @@ function saveFile (name, type, data) {
     a.remove();
 }
 
-var survey = new Survey.Model(workspace['surveyJSON']);
+workspace['survey'] = new Survey.Model(workspace['surveyJSON']);
 
-var q = survey.getQuestionByName('srcname');
+var q = workspace['survey'].getQuestionByName('srcname');
 q.choicesByUrl.url = workspace['baseurl']+'/listings/'+workspace['country']+'/srcname';
 q.choicesByUrl.run();
-var q = survey.getQuestionByName('codes.coderId');
+var q = workspace['survey'].getQuestionByName('codes.coderId');
 q.choicesByUrl.url = workspace['baseurl']+'/listings/'+workspace['country']+'/coders';
 q.choicesByUrl.run();
-survey.onComplete.add(function(result) {
-  var resultAsString = JSON.stringify(survey.data);
-  if (survey.data.format == "json") {
+workspace['survey'].onComplete.add(function(result) {
+  var resultAsString = JSON.stringify(workspace['survey'].data);
+  if (workspace['survey'].data.format == "json") {
     $.ajax({
         type: "PUT",
         url: workspace['baseurl']+'/download',
@@ -147,7 +147,7 @@ survey.onComplete.add(function(result) {
         }
     });
   }
-  if (survey.data.format == "csv") {
+  if (workspace['survey'].data.format == "csv") {
     $.ajax({
         type: "PUT",
         url: workspace['baseurl']+'/download',
@@ -165,7 +165,7 @@ survey.onComplete.add(function(result) {
   }
 });
 $("#surveyContainer").Survey({
-    model:survey,
+    model:workspace['survey'],
     css: myCss
 });
 }
