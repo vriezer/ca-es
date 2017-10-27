@@ -10,7 +10,6 @@ var Schema     = mongoose.Schema;
 var DocumentSchema   = new Schema({
       articletype: String,
       byline: String,
-      coded: Number,
       contentid: String,
       dayofweek: String,
       docdate: String,
@@ -31,11 +30,10 @@ var DocumentSchema   = new Schema({
       story: String,
       subheadline: String,
       txtid: String,
-      uuid: String,
       xupper: String,
-      codableBy: String,
       codes: Array,
       computercodes: Array,
+      codableBy: String,
 
 });
 

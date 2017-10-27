@@ -9,6 +9,10 @@
   <link href="css/bootstrap.min.css" rel="stylesheet" integrity="sha384-Xqcy5ttufkC3rBa8EdiAyA1VgOGrmel2Y+wxm4K3kI3fcjTWlDWrlnxyD6hOi3PF" crossorigin="anonymous">
   <script src="https://code.jquery.com/ui/1.11.4/jquery-ui.min.js"></script>
 <link href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.8.18/themes/smoothness/jquery-ui.css" type="text/css" rel="stylesheet" />
+<script src="js/js.cookie.js"></script>
+<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.js"></script>
+
+
 <style>
 /*Styling a flex wrapper around the elements*/
 #container {
@@ -37,22 +41,47 @@ label, .radio label, .checkbox label, .help-block {
 /*Setting up workspace variables like base url and country*/
 var workspace = {};
 workspace['country'] = window.location.hash.substr(1);
-workspace['baseurl'] = 'http://linux01.uis.no/api';
-$(document).ready(function() {
-  setPage()
-  $('#container').animate({ // Eye-candy
-    opacity: 1
-}, 500);
-workspace['survey'].setValue('country', workspace['country']);
-      });
-  </script>
-</head>
-<body>
-<div id="container">
-<div id="surveyContainer"></div>
-<div id="surveyResult"></div>
-</div>
-<script>
+workspace['baseurl'] = 'http://localhost:3000/api';
+var themes = {
+   "cerulean": "//bootswatch.com/cerulean/bootstrap.min.css",
+   "cosmo": "//bootswatch.com/cosmo/bootstrap.min.css",
+   "cyborg": "//bootswatch.com/cyborg/bootstrap.min.css",
+   "darkly": "//bootswatch.com/darkly/bootstrap.min.css",
+   "flatly": "//bootswatch.com/flatly/bootstrap.min.css",
+   "journal": "//bootswatch.com/journal/bootstrap.min.css",
+   "lumen": "//bootswatch.com/lumen/bootstrap.min.css",
+   "paper": "//bootswatch.com/paper/bootstrap.min.css",
+   "readable": "//bootswatch.com/readable/bootstrap.min.css",
+   "sandstone": "//bootswatch.com/sandstone/bootstrap.min.css",
+   "simplex": "//bootswatch.com/simplex/bootstrap.min.css",
+   "slate": "//bootswatch.com/slate/bootstrap.min.css",
+   "solar": "//bootswatch.com/solar/bootstrap.min.css",
+   "spacelab": "//bootswatch.com/spacelab/bootstrap.min.css",
+   "superhero": "//bootswatch.com/superhero/bootstrap.min.css",
+   "united": "//bootswatch.com/united/bootstrap.min.css",
+   "yeti": "//bootswatch.com/yeti/bootstrap.min.css"
+}
+
+//switches
+
+if(Cookies.get('themeName') != null) {
+    themeName = Cookies.get('themeName');
+
+} else {
+  themeName = 'superhero'
+
+}
+$(function() {
+   var themesheet = $('<link href="' + themes[themeName] + '" rel="stylesheet" />');
+   themesheet.appendTo('head');
+   $('.theme-link').click(function() {
+      var themeurl = themes[$(this).attr('data-theme')];
+      themesheet.attr('href', themeurl);
+      Cookies.set('themeName', $(this).attr('data-theme'));
+   });
+});
+
+
 function setPage() {
 /*Setting up the surveyJS instance*/
 Survey.Survey.cssType = "bootstrap";
@@ -104,7 +133,7 @@ $.ajax({
      type: 'GET',
      url: workspace['baseurl']+'/surveys/download/active',
      success: function(data) {
-          workspace['surveyJSON'] = JSON.stringify(data.json);
+          surveyJSON = JSON.stringify(data.json);
      }
 });
 
@@ -121,16 +150,18 @@ function saveFile (name, type, data) {
     a.remove();
 }
 
-survey= new Survey.Model(workspace['surveyJSON']);
-workspace['survey'] = survey
+survey = new Survey.Model(surveyJSON);
 var q = survey.getQuestionByName('srcname');
 q.choicesByUrl.url = workspace['baseurl']+'/listings/'+workspace['country']+'/srcname';
 q.choicesByUrl.run();
-var q = survey.getQuestionByName('codes.coderId');
+var q = survey.getQuestionByName('codableBy');
 q.choicesByUrl.url = workspace['baseurl']+'/listings/'+workspace['country']+'/coders';
 q.choicesByUrl.run();
+survey.setValue('country', workspace['country']);
 survey.onComplete.add(function(result) {
+
   var resultAsString = JSON.stringify(survey.data);
+  alert(resultAsString);
   if (survey.data.format == "json") {
     $.ajax({
         type: "PUT",
@@ -169,6 +200,42 @@ $("#surveyContainer").Survey({
     css: myCss
 });
 }
-</script>
+
+$(document).ready(function() {
+  setPage()
+  $('#container').animate({ // Eye-candy
+    opacity: 1
+}, 500);
+      });
+  </script>
+</head>
+<body>
+  <div class="dropdown">
+     <button class="dropdown-toggle btn btn-primary" type="button" data-toggle="dropdown">Select a Theme<span class="caret"></span></button>
+     <ul class="dropdown-menu">
+        <li><a data-theme="cerulean" class="theme-link">Cerulean</a></li>
+        <li><a data-theme="cosmo" class="theme-link">Cosmo</a></li>
+        <li><a data-theme="cyborg" class="theme-link">Cyborg</a></li>
+        <li><a data-theme="darkly" class="theme-link">Darkly</a></li>
+        <li><a data-theme="flatly" class="theme-link">Flatly</a></li>
+        <li><a data-theme="journal" class="theme-link">Journal</a></li>
+        <li><a data-theme="lumen" class="theme-link">Lumen</a></li>
+        <li><a data-theme="paper" class="theme-link">Paper</a></li>
+        <li><a data-theme="readable" class="theme-link">Readable</a></li>
+        <li><a data-theme="sandstone" class="theme-link">Sandstone</a></li>
+        <li><a data-theme="simplex" class="theme-link">Simplex</a></li>
+        <li><a data-theme="slate" class="theme-link">Slate</a></li>
+        <li><a data-theme="solar" class="theme-link">Solar</a></li>
+        <li><a data-theme="spacelab" class="theme-link">Spacelab</a></li>
+        <li><a data-theme="superhero" class="theme-link">Superhero</a></li>
+        <li><a data-theme="united" class="theme-link">United</a></li>
+        <li><a data-theme="yeti" class="theme-link">Yeti</a></li>
+     </ul>
+  </div>
+
+<div id="container">
+<div id="surveyContainer"></div>
+<div id="surveyResult"></div>
+</div>
 </body>
 </html>

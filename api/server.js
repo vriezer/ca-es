@@ -1,6 +1,34 @@
 // server.js
 
 /*
+
+Indexes used for the NO collection:
+
+Index to support queries to fetch single documents to code
+This index has been checked to work both for $eq queries and $exists: 0 queries
+Note that by putting codableBy first, this index also supports queries on only the
+codableBy field
+db.no.createIndex({
+ "codableBy": 1,
+ "codes.coderId": 1
+})
+
+Index to support queries to download data based on parameters in download interface
+Note that by including the array [codes], all queries for specific coded fields are
+also supported. If this is not necessary, the size of this index can be reduced by
+only including specific subfields of the codes array.
+db.no.createIndex({"codableBy": 1, "codes.coderId": 1, "docdate": 1, "srcname": 1, "codes.timeCoded:" 1, "codes.majorTopic": 1})
+
+Special values:
+
+codableBy: 999 = Intercoder reliability
+coded: -1 = Article too short, not coded
+
+Other notes:
+List of coders for downloading interface is fetched from the corresponding (same language)
+survey JSON. This is done only for the (first) active survey, and only works When
+coderId is the first question in the survey
+
 Useful mongodb query commands:
 
 Creating a testing collection from the main collection
@@ -152,9 +180,19 @@ router.route('/docs/:country/:doc_id')
           countries[req.params.country].findById(req.params.doc_id, function(err, doc) {
               if (err) {
                   res.json({ message: 'Query error, please inform the administrator at erik.devries@uis.no', error: 1 });
-              } else if (req.body && doc) { // only update if there is something to be updated, and the document exists
+              }
+              if (req.body && doc) { // only update if there is something to be updated, and the document exists
+                if (req.body.tooshort === 1) {
+                  doc.codableBy = '-1'; // setting this document as coded
+                  doc.save(function(err) {
+                      if (err) {
+                          res.json({ message: 'Document not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2, errormessage: err });
+                      } else {
+                      res.json({ message: 'Document updated!', error: 0 });
+                      }
+                  });
+                } else {
                 doc.codes.push(req.body);  // appending the current answers to the "codes" array
-                doc.coded = 1; // setting this document as coded
                 doc.save(function(err) {
                     if (err) {
                         res.json({ message: 'Document not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2, errormessage: err });
@@ -162,6 +200,7 @@ router.route('/docs/:country/:doc_id')
                     res.json({ message: 'Document updated!', error: 0 });
                     }
                 });
+                }
               } else {
                 res.json({ message: 'Document doesn\'t exist or request body empty, please inform the administrator at erik.devries@uis.no', error: 3 });
               }
@@ -175,21 +214,35 @@ router.route('/docs/:country/:doc_id')
 // Route to download data
 router.route('/download')
 .put(function(req, res) {
-    if (req.body.docdateMin) {
-      req.body['docdate'] = {"$gte": req.body.docdateMin,"$lt": req.body.docdateMax}
+    if (req.body.docdateMin && req.body.docdateMax) {
+      req.body['docdate'] = {"$gte": req.body.docdateMin, "$lt": req.body.docdateMax}
     }
-    if (req.body.codedateMin) {
-      req.body["codes.timeCoded"] =  {"$gte": req.body.codedateMin,"$lt": req.body.codedateMax}
+    if(req.body.docdateMin &&! req.body.docdateMax) {
+      req.body['docdate'] = {"$gte": req.body.docdateMin}
     }
-    if (req.body.codableBy == false) {
-      req.body.codableBy = {$ne: '999'};
+    if (req.body.docdateMax &&! req.body.docdateMin) {
+      req.body['docdate'] = {"$lt": req.body.docdateMax}
+    }
+    if (req.body.codedateMin && req.body.codedateMax) {
+      req.body["codes.timeCoded"] = {"$gte": req.body.codedateMin, "$lt": req.body.codedateMax}
+    }
+    if(req.body.codedateMin &&! req.body.codedateMax) {
+      req.body["codes.timeCoded"] = {"$gte": req.body.codedateMin}
+    }
+    if (req.body.codedateMax &&! req.body.codedateMin) {
+      req.body["codes.timeCoded"] = {"$lt": req.body.codedateMax}
+    }
+    if (req.body.reliability == true) {
+      req.body.codableBy = '999';
     }
     if (req.body.coded == true) {
-      req.body.coded = 1;
+      req.body["codes.coderId"] = {$ne: null};
     }
     if (req.body.coded == false) {
-      req.body.coded = 0;
+      req.body["codes.coderId"] = {$eq: null};
     }
+    delete req.body.coded;
+    delete req.body.reliability;
     delete req.body.docdateMin;
     delete req.body.docdateMax;
     delete req.body.codedateMin;
@@ -199,7 +252,13 @@ router.route('/download')
     delete req.body.country
     delete req.body.format
     countries[country].find( // Return the first document that matches the query below
-        req.body
+        { $and: [
+          {codableBy: {$ne: null}},
+          {codableBy: {$ne: '-1'}},
+          req.body
+        ]
+        }
+
         , function(err, doc) {
           if (err) {
               res.send(err);
@@ -260,10 +319,9 @@ router.route('/docs/:country/coder/:coder_id')
             if(randint == staticint) { // Checking if a random IR document should be served
               countries[req.params.country].findOne( // Return the first document that matches the query below
                 {
-                  $and: [
-                         { 'codableBy' : '999' }, // Only select IR documents
-                         { "codes.coderId": { $ne : req.params.coder_id }} // Only return articles that haven't already been coded by the coder
-                       ]
+                          'codableBy' : '999', // Only select IR documents
+                          "codes.coderId": { $ne : req.params.coder_id } // Only return articles that haven't already been coded by the coder
+
                 }, function(err, doc) {
                   if (err) {
                       res.send(err);
@@ -272,10 +330,9 @@ router.route('/docs/:country/coder/:coder_id')
                   } else { // If no errors and if no IR document found that matches the query, find a regular document
                     countries[req.params.country].findOne(
                       {
-                       $and: [
-                              { 'codableBy' : req.params.coder_id },
-                              { 'coded' : 0 } // Only return a document that has not been coded yet
-                            ]
+                               'codableBy' : req.params.coder_id,
+                               "codes.coderId": { $exists : 0 } // Only return a document that has not been coded yet
+
                       }, function(err, doc) {
                         if (err) {
                             res.send(err);
@@ -290,10 +347,9 @@ router.route('/docs/:country/coder/:coder_id')
             } else { // If no random IR document should be served, serve a regular document
               countries[req.params.country].findOne(
                 {
-                 $and: [
-                        { 'codableBy' : req.params.coder_id },
-                        { 'coded' : 0 }
-                      ]
+                        'codableBy' : req.params.coder_id,
+                        "codes.coderId": { $exists : 0 }
+
                 }, function(err, doc) {
                   if (err) {
                       res.send(err);
@@ -302,10 +358,8 @@ router.route('/docs/:country/coder/:coder_id')
                   } else { // If there is no more regular documents to be coded, see if the coder should still code IR documents
                     countries[req.params.country].findOne(
                       {
-                        $and: [
-                               { 'codableBy' : '999' },
-                               { "codes.coderId": { $ne : req.params.coder_id }}
-                             ]
+                               'codableBy' : '999',
+                               "codes.coderId": { $ne : req.params.coder_id }
                       }, function(err, doc) {
                         if (err) {
                             res.send(err);

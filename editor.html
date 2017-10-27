@@ -17,7 +17,7 @@ Creating list of surveys to edit in a dropdown menu, and setting the correspondi
 survey JSON on click
 */
 var workspace = {};
-workspace['baseurl'] = 'http://linux01.uis.no/api/surveys/';
+workspace['baseurl'] = 'http://localhost:3000/api/surveys/';
 $(document).ready(function() {
   workspace['country'] = window.location.hash.substr(1);
   $.get(workspace['baseurl']+workspace['country'], function(data) {

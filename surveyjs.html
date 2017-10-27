@@ -6,7 +6,10 @@
   <link rel="stylesheet" type="text/css" href="css/ColorPicker.css" />
   <script type="text/javascript" src="js/ColorPicker.js"></script>
   <script type="text/javascript" src="js/TextHighlighter.min.js"></script>
+  <script src="js/js.cookie.js"></script>
+  <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/js/bootstrap.js"></script>
   <link href="css/bootstrap.min.css" rel="stylesheet" integrity="sha384-Xqcy5ttufkC3rBa8EdiAyA1VgOGrmel2Y+wxm4K3kI3fcjTWlDWrlnxyD6hOi3PF" crossorigin="anonymous">
+
   <style>
   /*Styling a flex wrapper around the elements*/
   #container {
@@ -61,6 +64,10 @@
 }
   </style>
   <script type="text/javascript" charset="utf-8">
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
 var start;
 /*Setting up workspace variables like base url and country*/
 var workspace = {};
@@ -88,6 +95,47 @@ $.ajax({
      }
 });
 
+
+var themes = {
+   "cerulean": "//bootswatch.com/cerulean/bootstrap.min.css",
+   "cosmo": "//bootswatch.com/cosmo/bootstrap.min.css",
+   "cyborg": "//bootswatch.com/cyborg/bootstrap.min.css",
+   "darkly": "//bootswatch.com/darkly/bootstrap.min.css",
+   "flatly": "//bootswatch.com/flatly/bootstrap.min.css",
+   "journal": "//bootswatch.com/journal/bootstrap.min.css",
+   "lumen": "//bootswatch.com/lumen/bootstrap.min.css",
+   "paper": "//bootswatch.com/paper/bootstrap.min.css",
+   "readable": "//bootswatch.com/readable/bootstrap.min.css",
+   "sandstone": "//bootswatch.com/sandstone/bootstrap.min.css",
+   "simplex": "//bootswatch.com/simplex/bootstrap.min.css",
+   "slate": "//bootswatch.com/slate/bootstrap.min.css",
+   "solar": "//bootswatch.com/solar/bootstrap.min.css",
+   "spacelab": "//bootswatch.com/spacelab/bootstrap.min.css",
+   "superhero": "//bootswatch.com/superhero/bootstrap.min.css",
+   "united": "//bootswatch.com/united/bootstrap.min.css",
+   "yeti": "//bootswatch.com/yeti/bootstrap.min.css"
+}
+
+//switches
+
+if(Cookies.get('themeName') != null) {
+    themeName = Cookies.get('themeName');
+
+} else {
+  themeName = 'superhero'
+
+}
+$(function() {
+   var themesheet = $('<link href="' + themes[themeName] + '" rel="stylesheet" />');
+   themesheet.appendTo('head');
+   $('.theme-link').click(function() {
+      var themeurl = themes[$(this).attr('data-theme')];
+      themesheet.attr('href', themeurl);
+      Cookies.set('themeName', $(this).attr('data-theme'));
+   });
+});
+
+
 function setPage() {
   workspace['start'] = (new Date()).getTime(); /* Getting start time of coding process*/
   $('#txt-count').empty();
@@ -106,12 +154,8 @@ function setPage() {
       css: workspace['myCss']
   });
 $.getJSON(workspace['baseurl']+'/docs/'+workspace['country']+'/coder/'+workspace['coderId']+'/count', function (data) {
-    var codecounts = new Array();
-    $.each(data, function (index, value) {
-      codecounts.push(value.count);
-    });
-  var coded = codecounts[1];
-  var uncoded = codecounts[0];
+  var coded = data.find(x => x._id === true).count;
+  var uncoded = data.find(x => x._id === false).count;
   var total = uncoded + coded;
   $('#txt-count').text(coded+'/'+total+' documents coded. '+uncoded+' remaining');
 });
@@ -121,36 +165,44 @@ $.getJSON(workspace['baseurl']+'/docs/'+workspace['country']+'/coder/'+workspace
     workspace['artcode'] = data._id;
     $('#txt-meta').text('ID:'+data._id+'   Publication date: '+new Date(data.docdate).toLocaleDateString());
     var text = data.headline+" "+data.subheadline+" "+data.preintro+" "+data.intro+" "+data.story;
-    alert(text.split(' ').length);
     var length = text.split(' ').length;
-    if (length < minLength) {
+    var introlength = length - data.story.split(' ').length;
+    var url = workspace['baseurl']+'/docs/'+workspace['country']+'/'+workspace['artcode'];
+    if (data._id && length < workspace['minLength']) {
       $.ajax({
           type: "PUT",
           url: url,
+          async: false,
           contentType: "application/json",
-          data: resultAsString,
+          data: '{"tooshort": 1}',
           success: function(response) {
               if (response.error != 0) {
                 alert(response.message);
-                setPage();
               } else {
                 setPage();
               }
           },
           error: function(){
             alert("Response was not submitted");
-            setPage();
           }
-      });      
+      });
+//      setTimeout(function(){
+
+//}, 3000);
+
+    } else if (length > workspace['maxLength']) {
+      var bodyLength = workspace['maxLength'] - introlength;
+      var regex = "^((.*?\ ){" + bodyLength + "}[^.]*).*"; //Note the double backslash
+      reg = new RegExp(regex, "g");
+      $('#txt-body').html(data.story.replace(reg, "$1"));
+    } else {
+      $('#txt-body').html(data.story);
     }
     $('#txt-title').text(data.headline);
     $('#txt-subtitle').text(data.subheadline);
     $('#txt-intro').text(data.preintro);
     if (data.intro) {
       $('#txt-intro').append(" "+data.intro);
-    }
-    if (data.story) {
-      $('#txt-body').html(data.story.split(". ").slice(0,workspace['maxSentence']).join(". "));
     }
     /*Adding whitspaces at the start of every element because of highlighting quirks*/
     $("#txtwrap").html($("#txtwrap").html().replace(/>/gi, '> '));
@@ -254,6 +306,28 @@ After removal normalize all highlightable elements to remove empty text nodes*/
   </script>
 </head>
 <body>
+  <div class="dropdown">
+     <button class="dropdown-toggle btn btn-primary" type="button" data-toggle="dropdown">Select a Theme<span class="caret"></span></button>
+     <ul class="dropdown-menu">
+        <li><a data-theme="cerulean" class="theme-link">Cerulean</a></li>
+        <li><a data-theme="cosmo" class="theme-link">Cosmo</a></li>
+        <li><a data-theme="cyborg" class="theme-link">Cyborg</a></li>
+        <li><a data-theme="darkly" class="theme-link">Darkly</a></li>
+        <li><a data-theme="flatly" class="theme-link">Flatly</a></li>
+        <li><a data-theme="journal" class="theme-link">Journal</a></li>
+        <li><a data-theme="lumen" class="theme-link">Lumen</a></li>
+        <li><a data-theme="paper" class="theme-link">Paper</a></li>
+        <li><a data-theme="readable" class="theme-link">Readable</a></li>
+        <li><a data-theme="sandstone" class="theme-link">Sandstone</a></li>
+        <li><a data-theme="simplex" class="theme-link">Simplex</a></li>
+        <li><a data-theme="slate" class="theme-link">Slate</a></li>
+        <li><a data-theme="solar" class="theme-link">Solar</a></li>
+        <li><a data-theme="spacelab" class="theme-link">Spacelab</a></li>
+        <li><a data-theme="superhero" class="theme-link">Superhero</a></li>
+        <li><a data-theme="united" class="theme-link">United</a></li>
+        <li><a data-theme="yeti" class="theme-link">Yeti</a></li>
+     </ul>
+  </div>
 <div id="container">
 <div id="surveyContainer"></div>
 
