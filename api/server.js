@@ -213,44 +213,44 @@ router.route('/docs/:country/:doc_id')
 
 // Route to download data
 router.route('/download')
-.put(function(req, res) {
-    if (req.body.docdateMin && req.body.docdateMax) {
-      req.body['docdate'] = {"$gte": req.body.docdateMin, "$lt": req.body.docdateMax}
+.get(function(req, res) {
+    if (req.query.docdateMin && req.query.docdateMax) {
+      req.body['docdate'] = {"$gte": req.query.docdateMin, "$lt": req.query.docdateMax}
     }
-    if(req.body.docdateMin &&! req.body.docdateMax) {
-      req.body['docdate'] = {"$gte": req.body.docdateMin}
+    if(req.query.docdateMin &&! req.query.docdateMax) {
+      req.body['docdate'] = {"$gte": req.query.docdateMin}
     }
-    if (req.body.docdateMax &&! req.body.docdateMin) {
-      req.body['docdate'] = {"$lt": req.body.docdateMax}
+    if (req.query.docdateMax &&! req.query.docdateMin) {
+      req.body['docdate'] = {"$lt": req.query.docdateMax}
     }
-    if (req.body.codedateMin && req.body.codedateMax) {
-      req.body["codes.timeCoded"] = {"$gte": req.body.codedateMin, "$lt": req.body.codedateMax}
+    if (req.query.codedateMin && req.query.codedateMax) {
+      req.body["codes.timeCoded"] = {"$gte": req.query.codedateMin, "$lt": req.query.codedateMax}
     }
-    if(req.body.codedateMin &&! req.body.codedateMax) {
-      req.body["codes.timeCoded"] = {"$gte": req.body.codedateMin}
+    if(req.query.codedateMin &&! req.query.codedateMax) {
+      req.body["codes.timeCoded"] = {"$gte": req.query.codedateMin}
     }
-    if (req.body.codedateMax &&! req.body.codedateMin) {
-      req.body["codes.timeCoded"] = {"$lt": req.body.codedateMax}
+    if (req.query.codedateMax &&! req.query.codedateMin) {
+      req.body["codes.timeCoded"] = {"$lt": req.query.codedateMax}
     }
-    if (req.body.reliability == true) {
-      req.body.codableBy = '999';
+    if (req.query.reliability == true) {
+      req.query.codableBy = '999';
     }
-    if (req.body.coded == true) {
+    if (req.query.coded == true) {
       req.body["codes.coderId"] = {$ne: null};
     }
-    if (req.body.coded == false) {
+    if (req.query.coded == false) {
       req.body["codes.coderId"] = {$eq: null};
     }
-    delete req.body.coded;
-    delete req.body.reliability;
-    delete req.body.docdateMin;
-    delete req.body.docdateMax;
-    delete req.body.codedateMin;
-    delete req.body.codedateMax;
-    var country = req.body.country;
-    var format = req.body.format;
-    delete req.body.country
-    delete req.body.format
+    delete req.query.coded;
+    delete req.query.reliability;
+    delete req.query.docdateMin;
+    delete req.query.docdateMax;
+    delete req.query.codedateMin;
+    delete req.query.codedateMax;
+    var country = req.query.country;
+    var format = req.query.format;
+    delete req.query.country
+    delete req.query.format
 
     if (format === "json") {
       res.writeHead(200, {

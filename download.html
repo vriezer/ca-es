@@ -137,19 +137,6 @@ $.ajax({
      }
 });
 
-function saveFile (name, type, data) {
-    if (data != null && navigator.msSaveBlob)
-        return navigator.msSaveBlob(new Blob([data], { type: type }), name);
-    var a = $("<a style='display: none;'/>");
-    var url = window.URL.createObjectURL(new Blob([data], {type: type}));
-    a.attr("href", url);
-    a.attr("download", name);
-    $("body").append(a);
-    a[0].click();
-    window.URL.revokeObjectURL(url);
-    a.remove();
-}
-
 survey = new Survey.Model(surveyJSON);
 var q = survey.getQuestionByName('srcname');
 q.choicesByUrl.url = workspace['baseurl']+'/listings/'+workspace['country']+'/srcname';
@@ -162,38 +149,8 @@ survey.onComplete.add(function(result) {
 
   var resultAsString = JSON.stringify(survey.data);
   alert(resultAsString);
-  if (survey.data.format == "json") {
-    $.ajax({
-        type: "PUT",
-        url: workspace['baseurl']+'/download',
-        contentType: "application/json",
-        data: resultAsString,
-        success: function(response) {
-              saveFile("data.json", "data:application/octet-stream", JSON.stringify(response));
-              setPage();
-        },
-        error: function(){
-          alert("Response was not submitted");
-          setPage();
-        }
-    });
-  }
-  if (survey.data.format == "csv") {
-    $.ajax({
-        type: "PUT",
-        url: workspace['baseurl']+'/download',
-        contentType: "application/json",
-        data: resultAsString,
-        success: function(response) {
-              saveFile("data.csv", "data:application/octet-stream", response);
-              setPage();
-        },
-        error: function(){
-          alert("Response was not submitted");
-          setPage();
-        }
-    });
-  }
+  alert($.param(survey.data));
+  window.location.href = workspace['baseurl']+'/download?'+$.param(survey.data);
 });
 $("#surveyContainer").Survey({
     model:survey,
