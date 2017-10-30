@@ -251,7 +251,12 @@ router.route('/download')
     var format = req.body.format;
     delete req.body.country
     delete req.body.format
+
     if (format === "json") {
+      res.writeHead(200, {
+    'Content-Type': 'application/octet-stream',
+    'Content-disposition': 'attachment; filename=data.json'
+  });
       countries[country].find( // Return the first document that matches the query below
             req.body
 
@@ -266,6 +271,10 @@ router.route('/download')
   }
 
   if (format === "csv") {
+    res.writeHead(200, {
+  'Content-Type': 'application/octet-stream',
+  'Content-disposition': 'attachment; filename=data.csv'
+});
     countries[country].find( // Return the first document that matches the query below
           req.body
 

@@ -169,7 +169,7 @@ survey.onComplete.add(function(result) {
         contentType: "application/json",
         data: resultAsString,
         success: function(response) {
-              saveFile("data.json", "data:attachment/text", JSON.stringify(response));
+              saveFile("data.json", "data:application/octet-stream", JSON.stringify(response));
               setPage();
         },
         error: function(){
@@ -185,7 +185,7 @@ survey.onComplete.add(function(result) {
         contentType: "application/json",
         data: resultAsString,
         success: function(response) {
-              saveFile("data.csv", "data:attachment/text", response);
+              saveFile("data.csv", "data:application/octet-stream", response);
               setPage();
         },
         error: function(){
