@@ -267,7 +267,7 @@ router.route('/download')
       }
     ).cursor()
     .pipe(JSONStream.stringify())
-    .pipe(res.type("json"));
+    .pipe(res);
   }
 
   if (format === "csv") {
@@ -285,7 +285,7 @@ router.route('/download')
     }
   ).cursor({transform: JSON.stringify})
   .pipe(jsonexport({fillGaps: true}))
-  .pipe(res.type("csv"));
+  .pipe(res);
 
   }
 })
