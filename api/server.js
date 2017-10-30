@@ -260,7 +260,7 @@ router.route('/download')
       countries[country].find( // Return the first document that matches the query below
             req.body
 
-          , function(err, doc) {
+          , function(err) {
             if (err) {
                 res.send(err);
             }
@@ -278,7 +278,7 @@ router.route('/download')
     countries[country].find( // Return the first document that matches the query below
           req.body
 
-        , function(err, doc) {
+        , function(err) {
           if (err) {
               res.send(err);
           }
