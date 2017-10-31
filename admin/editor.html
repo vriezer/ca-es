@@ -1,16 +1,16 @@
  <!DOCTYPE html>
 <html>
 <head>
-<link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" type="text/css" rel="stylesheet" />
-<script type="text/javascript" src="http://ajax.googleapis.com/ajax/libs/jquery/2.1.4/jquery.min.js"></script>
-<script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.6/js/bootstrap.min.js"></script>
-<script type="text/javascript" src="js/jquery.confirm.min.js"></script>
+<link href="/css/bsed.css" type="text/css" rel="stylesheet" />
+<script type="text/javascript" src="/js/jquery.min.js"></script>
+<script src="/js/bootstrap.min.js"></script>
+<script type="text/javascript" src="/js/jquery.confirm.min.js"></script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/knockout/3.3.0/knockout-min.js"></script>
+<script src="/js/knockout-min.js"></script>
 
-<link href="https://surveyjs.azureedge.net/0.12.26/surveyeditor.css" type="text/css" rel="stylesheet" />
-<script src="https://surveyjs.azureedge.net/0.12.26/survey.ko.min.js"></script>
-<script src="https://surveyjs.azureedge.net/0.12.26/surveyeditor.min.js"></script>
+<link href="/css/surveyeditor.css" type="text/css" rel="stylesheet" />
+<script src="/js/survey.ko.min.js"></script>
+<script src="/js/surveyeditor.min.js"></script>
 <script type="text/javascript" charset="utf-8">
 /*
 Creating list of surveys to edit in a dropdown menu, and setting the corresponding
@@ -88,7 +88,7 @@ $(document).ready(function() {
 
 <body>
 
-<div id="wrapsettings" style="position: absolute;top: 20px;right: 0;z-index:1;">
+<div id="wrapsettings" style="padding: 10px;">
   <p>Set name for new survey</p><input id="sv_title" type="text" name="title" value="">
   <p>Set current survey as active</p><input id="sv_active" type="checkbox" name="active" value="">
   <p>Use survey to update existing codings</p><input id="sv_update" type="checkbox" name="update" value="">
