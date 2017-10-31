@@ -54,9 +54,10 @@ $(document).ready(function() {
       cancelButtonClass: "btn-success",
       dialogClass: "modal-dialog modal-lg" // Bootstrap classes for large modal
   });
-  $("#countrySelect").on("click", "option", function () {
-    workspace['_id'] = $(this).val();
-    $('#sv_title').val($(this).text());
+  $("#countrySelect").on("change", function () {
+    workspace['_id'] = $(this).find('option:selected').val();
+    alert(workspace['_id']);
+    $('#sv_title').val($(this).find('option:selected').text());
     $.get(workspace['baseurl']+workspace['country']+'/'+workspace['_id'], function(data) {
       survey.text = JSON.stringify(data.json);
       if (data.active) {
