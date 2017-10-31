@@ -40,7 +40,7 @@ label, .radio label, .checkbox label, .help-block {
   <script type="text/javascript" charset="utf-8">
 /*Setting up workspace variables like base url and country*/
 var workspace = {};
-workspace['country'] = window.location.hash.substr(1);
+workspace['country'] = window.location.search.substr(1);
 workspace['baseurl'] = 'http://linux01.uis.no/api';
 var themes = {
    "cerulean": "//bootswatch.com/cerulean/bootstrap.min.css",

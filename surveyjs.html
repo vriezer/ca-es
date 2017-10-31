@@ -71,7 +71,7 @@
 var start;
 /*Setting up workspace variables like base url and country*/
 var workspace = {};
-var type = window.location.hash.substr(1);
+var type = window.location.search.substr(1);
 var parts = type.split("&");
 workspace['baseurl'] = 'http://linux01.uis.no/api';
 workspace['country'] = parts[1];

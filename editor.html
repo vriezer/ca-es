@@ -19,7 +19,7 @@ survey JSON on click
 var workspace = {};
 workspace['baseurl'] = 'http://linux01.uis.no/api/surveys/';
 $(document).ready(function() {
-  workspace['country'] = window.location.hash.substr(1);
+  workspace['country'] = window.location.search.substr(1);
   $.get(workspace['baseurl']+workspace['country'], function(data) {
     $.each(data, function(i, option) {
             $('#countrySelect').append($('<option/>').attr("value", option._id).text(option.title));

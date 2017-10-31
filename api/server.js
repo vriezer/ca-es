@@ -341,7 +341,7 @@ router.route('/docs/:country/coder/:coder_id')
                     countries[req.params.country].findOne(
                       {
                                'codableBy' : req.params.coder_id,
-                               "codes.coderId": { $exists : 0 } // Only return a document that has not been coded yet
+                               "codes.coderId": { $eq : null } // Only return a document that has not been coded yet
 
                       }, function(err, doc) {
                         if (err) {
@@ -358,7 +358,7 @@ router.route('/docs/:country/coder/:coder_id')
               countries[req.params.country].findOne(
                 {
                         'codableBy' : req.params.coder_id,
-                        "codes.coderId": { $exists : 0 }
+                        "codes.coderId": { $eq : null }
 
                 }, function(err, doc) {
                   if (err) {
