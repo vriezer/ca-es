@@ -16,7 +16,7 @@ db.no.createIndex({
 Index to support queries to download data based on parameters in download interface
 Note that by including the array [codes], all queries for specific coded fields are
 also supported. If this is not necessary, the size of this index can be reduced by
-only including specific subfields of the codes array.
+only including specific subfields of the codes array. Still needs to be checked/evaluated
 db.no.createIndex({"codableBy": 1, "codes.coderId": 1, "docdate": 1, "srcname": 1, "codes.timeCoded:" 1, "codes.majorTopic": 1})
 
 Special values:
