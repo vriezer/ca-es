@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <script type="text/javascript" src="/js/jquery.min.js"></script>
+    <script src="/js/elasticsearch.jquery.min.js"></script>
+    <script>
+    // No Living connections error caused by incorrect CORS settings
+      var client = new $.es.Client({
+        host: 'http://localhost:9200'
+      });
+      </script>
+      <script>
+      client.search({
+        index: 'inca',
+        body: {
+            "_source" : false,
+            "from" : 0, "size" : 10,
+            "query" : {
+                "function_score" : {
+                  "query": {
+                  "bool": {
+                      "must_not": {
+                          "exists": {
+                              "field": "codableBy"
+                          }
+                      }
+                  }
+              },
+              "random_score": { "seed": "43"}
+            }
+          }
+        }
+      }, function (error, response) {
+        alert(error);
+        alert(JSON.stringify(response.hits.hits));
+        $.each(response.hits.hits, function( index, value ) {
+  alert(JSON.stringify(value._id));
+});
+      });
+    </script>
+  </head>
+
+  <body>
+
+  </body>
+</html>
