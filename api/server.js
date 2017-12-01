@@ -108,7 +108,11 @@ router.route('/search')
             res.json(err)
         });
       });
-
+      
+// Route for counting anything
+// Note for coded/remaining counts:
+// Only fetch counts from server at start of coding session
+// After that, update counts locally on client
 router.route('/count')
       .put(function(req,res){
         client.count(req.body).then(function (resp) {
@@ -160,6 +164,56 @@ router.route('/update')
         });
       }
       });
+
+
+// Route for setting codableBy
+router.route('/admin/codable')
+
+.put(function(req,res){
+  client.search({
+            "index": "inca",
+            "type": "doc",
+            "body": {
+                "_source" : false,
+                "from" : 0, "size" : req.body.qty,
+                "query" : {
+                    "function_score" : {
+                      "query": {
+                      "bool": {
+                          "must_not": {
+                              "exists": {
+                                  "field": "codableBy"
+                              }
+                          }
+                      }
+                  },
+              "random_score": { "seed": "42"}
+              }
+              }
+            },
+            "filterPath": [ "hits.hits._id"]
+  }).then(function (resp) {
+      var bulk = [];
+      resp.hits.hits.forEach(function(item) {
+        console.log(item._id);
+        bulk.push({update: { _index: 'inca', _type: 'doc', _id: item._id } });
+        bulk.push({ doc: { codableBy: req.body.coderId}});
+      });
+          client.bulk({
+            body: bulk
+          }).then(function (resp) {
+              console.log(resp);
+              res.json(resp);
+          }, function (err) {
+              console.trace(err.message);
+              res.json(err)
+          });
+
+  }, function (err) {
+      console.trace(err.message);
+      res.json(err)
+  });
+});
 
 // Getting a random document for that specific coder to code, either a regular
 // document or an intercoder reliability document

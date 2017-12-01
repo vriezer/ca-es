@@ -100,7 +100,7 @@ curl -XPUT 'localhost:9200/inca?pretty' -H 'Content-Type: application/json' -d'
 '
 
 // Updating the mapping for index "inca"
-curl -XPUT 'localhost:9200/inca/_mapping/_doc?pretty' -H 'Content-Type: application/json' -d'
+curl -XPUT 'localhost:9200/inca/_mapping/doc?pretty' -H 'Content-Type: application/json' -d'
 {
   "properties" : {
       "doctype" : { "type" : "keyword" },
@@ -114,7 +114,7 @@ curl -XPUT 'localhost:9200/inca/_mapping/_doc?pretty' -H 'Content-Type: applicat
       "codableBy":{"type":"keyword"},
       "codes":{"type":"nested"},
       "byline":{"type":"text"},
-      "misc":{"type":"nested"}
+      "misc":{"type":"nested", "dynamic":"false"}
   }
 }
 '
@@ -123,7 +123,7 @@ curl -XPUT 'localhost:9200/inca/_mapping/_doc?pretty' -H 'Content-Type: applicat
 curl -XPOST 'localhost:9200/inca/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
-    "source": "ctx._source.remove(\"codableBy\")"
+    "source": "ctx._source.remove(\"codes\")"
   }
 }
 '
