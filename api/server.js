@@ -7,36 +7,77 @@ Special values:
 codableBy: 999 = Intercoder reliability
 coded: -1 = Article too short, not coded
 
-/* Useful ES queries
+Useful ES queries
 
 Base query on doctype, using filterPath to only return the source fields
 {
-          "index": "inca",
-          "type": "doc",
-          "body": {
-            "query": {
-              "match": {
-                "doctype": "Dagsavisen"
-              }
-            }
-          },
+  "query": {
+    "bool": {
+      "filter": [
+        { "term": { "doctype": "nrc (print)" }},
+        { "range": { "publication_date": { "gte": "2007-01-01", "lt":"2014-01-01" }}}
+      ]
+    }
+  },
           "filterPath": [ "hits.hits._source"]
 }
 
-Counting, simple and easy using /api/count
+//Counting, simple and easy using /api/count
+{
+  "query": {
+    "bool": {
+      "filter": [
+        { "term": { "doctype": "nrc (print)" }},
+        { "range": { "publication_date": { "gte": "2007-01-01", "lt":"2014-01-01" }}}
+      ]
+    }
+  },
+          "filterPath": [ "count"]
+}
+
+
+//Query to find documents selected, but not yet coded by coder
+//!!! Check if country works as expected!!!
 {
           "index": "inca",
           "type": "doc",
           "body": {
-            "query": {
-              "match": {
-                "doctype": "Dagsavisen"
-              }
-            }
-          },
-          "filterPath": [ "count"]
+   "from": 0,
+   "size": 1,
+   "query": {
+	  "bool": {
+		 "filter": [
+			 {
+				 "term":{
+					 "codableBy":"2"
+				 }
+			 },
+			 {
+				 "term":{
+					 "country":"no"
+				 }
+			 },
+				 {
+					"bool": {
+					   "must_not": [
+						  {
+							 "nested": {
+								"path": "codes",
+								"query": {
+								   "term": {
+									  "codes.coderId": "2"
+								   }
+								}
+							 }
+						  }
+					   ]
+					}
+				 }
+		 ]
+	  }
+   }
 }
-
+}
 */
 
 // BASE SETUP
@@ -46,6 +87,7 @@ Counting, simple and easy using /api/count
 var express    = require('express');        // call express
 var app        = express();                 // define our app using express
 var bodyParser = require('body-parser');
+var cors       = require('cors')
 // var jsonexport = require('jsonexport');     // For generating csv files
 // var JSONStream = require('JSONStream')
 /*
@@ -65,26 +107,69 @@ should be roughly the same as the proportion of intercoder reliability documents
 in the currently used dataset!!!
 */
 
-function getRandomIntInclusive(min, max) {
-  min = Math.ceil(min);
-  max = Math.floor(max);
-  return Math.floor(Math.random() * (max - min + 1)) + min; // Max and min inclusive
+// IR documents are no longer served randomly, creates overly complex process
+// for serving out documents
+// function getRandomIntInclusive(min, max) {
+//   min = Math.ceil(min);
+//   max = Math.floor(max);
+//   return Math.floor(Math.random() * (max - min + 1)) + min; // Max and min inclusive
+// }
+
+function cleanArticle(resp) {
+  var cleaned = resp.hits.hits[0]._source;
+  delete cleaned.codes;
+  delete cleaned.codableBy;
+  delete cleaned.misc;
+  cleaned._id = resp.hits.hits[0]._id;
+  return cleaned;
 }
 
+function updateArticle(docid, script, update) {
+  return client.update({
+    index: 'inca',
+    type: 'doc',
+    id: docid,
+    body: {
+      script: {
+        inline: script,
+      params: { code: update }
+      }
+    }
+  })
+}
 var staticint = 2; // Defines the static value against which to check randint
 var maxint = 2; // Defines the maximum range of randint, from 1 to maxint inclusive
 // configure app to use bodyParser()
 // this will let us get the data from a POST
+
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
+
+/*
+Using cors to set Allow-Origin headers to allow for local access between
+NodeJS API and webinterface. This might not be necessary on a production server,
+because connections between the webinterface and API will never be local.
+*/
+const corsOptions = {
+  origin: '*'
+}
+app.use(cors(corsOptions))
+
+app.use(function(req, res, next) {
+    res.header("Access-Control-Allow-Origin", '*');
+    res.header("Access-Control-Allow-Credentials", true);
+    res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS');
+    res.header("Access-Control-Allow-Headers", 'Origin,X-Requested-With,Content-Type,Accept,content-type,application/json');
+    next();
+});
 
 var port = process.env.PORT || 3000;        // set our port
 
 // Setting up the connection to ElasticSearch
 var elasticsearch = require('elasticsearch');
 var client = new elasticsearch.Client({
-  host: 'localhost:9200',
-  log: 'trace'
+  host: 'localhost:9200'
+//  log: 'trace'
 });
 
 
@@ -98,22 +183,22 @@ router.use(function(req, res, next) {
     next(); // make sure we go to the next routes and don't stop here
 });
 // Routes to access single documents for reading and writing
-router.route('/search')
+router.route('/admin/search')
       .put(function(req,res){
         client.search(req.body).then(function (resp) {
-            console.log(resp.hits.hits);
-            res.json(resp.hits.hits);
+            console.log(resp);
+            res.json(resp);
         }, function (err) {
             console.trace(err.message);
             res.json(err)
         });
       });
-      
+
 // Route for counting anything
 // Note for coded/remaining counts:
 // Only fetch counts from server at start of coding session
 // After that, update counts locally on client
-router.route('/count')
+router.route('/admin/count')
       .put(function(req,res){
         client.count(req.body).then(function (resp) {
             console.log(resp);
@@ -127,41 +212,21 @@ router.route('/count')
 router.route('/update')
       .put(function(req, res) {
         if (req.body.tooshort === 1) {
-        client.update({
-          index: 'inca',
-          type: 'doc',
-          id: req.body.id,
-          body: {
-            script: {
-              inline: "ctx._source.codableBy = params.code",
-            params: { code: "-1" }
-            }
-          }
-        }).then(function (resp) {
-            console.log(resp);
-            res.json(resp);
-        }, function (err) {
-            console.trace(err.message);
-            res.json(err)
-        });
+          updateArticle(req.body.id,"ctx._source.codableBy = params.code","-1")
+            .then(function (resp) {
+                res.json(resp);
+            }, function (err) {
+                console.log(err);
+                res.json(err);
+            });
       } else {
-        client.update({
-          index: 'inca',
-          type: 'doc',
-          id: req.body.id,
-          body: {
-            script: {
-              inline: "if (ctx._source.containsKey(\"codes\")) {ctx._source.codes.add(params.code)} else {ctx._source.codes = [params.code]}",
-            params: { code: req.body.codes }
-            }
-          }
-        }).then(function (resp) {
-            console.log(resp);
-            res.json(resp);
-        }, function (err) {
-            console.trace(err.message);
-            res.json(err)
-        });
+          updateArticle(req.body.id,"if (ctx._source.containsKey(\"codes\")) {ctx._source.codes.add(params.code)} else {ctx._source.codes = [params.code]}",req.body.codes )
+            .then(function (resp) {
+                res.json(resp);
+            }, function (err) {
+                console.log(err);
+                res.json(err);
+            });
       }
       });
 
@@ -170,28 +235,13 @@ router.route('/update')
 router.route('/admin/codable')
 
 .put(function(req,res){
-  client.search({
-            "index": "inca",
-            "type": "doc",
-            "body": {
-                "_source" : false,
-                "from" : 0, "size" : req.body.qty,
-                "query" : {
-                    "function_score" : {
-                      "query": {
-                      "bool": {
-                          "must_not": {
-                              "exists": {
-                                  "field": "codableBy"
-                              }
-                          }
-                      }
-                  },
-              "random_score": { "seed": "42"}
-              }
-              }
-            },
-            "filterPath": [ "hits.hits._id"]
+  client.search({"index": "inca","type": "doc","body":
+                  {"_source" : false,"from" : 0,"size" : req.body.qty,"query" :
+                    {"function_score" : {"query":
+                      {"bool": {"must_not": {"exists": {"field": "codableBy"}}}},
+                        "random_score": { "seed": "42"}
+                      } }
+                  }, "filterPath": [ "hits.hits._id"]
   }).then(function (resp) {
       var bulk = [];
       resp.hits.hits.forEach(function(item) {
@@ -199,8 +249,7 @@ router.route('/admin/codable')
         bulk.push({update: { _index: 'inca', _type: 'doc', _id: item._id } });
         bulk.push({ doc: { codableBy: req.body.coderId}});
       });
-          client.bulk({
-            body: bulk
+          client.bulk({body: bulk
           }).then(function (resp) {
               console.log(resp);
               res.json(resp);
@@ -217,192 +266,154 @@ router.route('/admin/codable')
 
 // Getting a random document for that specific coder to code, either a regular
 // document or an intercoder reliability document
-router.route('/docs/coder/:coder_id')
-        .get(function(req, res) {
-          if (countries[req.params.country]) {
-            var randint = getRandomIntInclusive(1,maxint);
-            if(randint == staticint) { // Checking if a random IR document should be served
-              countries[req.params.country].findOne( // Return the first document that matches the query below
-                {
-                          'codableBy' : '999', // Only select IR documents
-                          "codes.coderId": { $ne : req.params.coder_id } // Only return articles that haven't already been coded by the coder
 
-                }, function(err, doc) {
-                  if (err) {
-                      res.send(err);
-                  } else if (doc) { // Returning document if one is found
-                      res.json(doc);
-                  } else { // If no errors and if no IR document found that matches the query, find a regular document
-                    countries[req.params.country].findOne(
-                      {
-                               'codableBy' : req.params.coder_id,
-                               "codes.coderId": { $eq : null } // Only return a document that has not been coded yet
-
-                      }, function(err, doc) {
-                        if (err) {
-                            res.send(err);
-                        } else if (doc) {
-                            res.json(doc);
-                        } else { // If no IR and regular documents, return this
-                            res.json({ headline: 'No more articles to code', preintro:'',intro:'',subheadline:'',story:'',_id:'' });
-                        }
-                    })
-                  }
-              });
-            } else { // If no random IR document should be served, serve a regular document
-              countries[req.params.country].findOne(
-                {
-                        'codableBy' : req.params.coder_id,
-                        "codes.coderId": { $eq : null }
-
-                }, function(err, doc) {
-                  if (err) {
-                      res.send(err);
-                  } else if (doc) {
-                      res.json(doc);
-                  } else { // If there is no more regular documents to be coded, see if the coder should still code IR documents
-                    countries[req.params.country].findOne(
-                      {
-                               'codableBy' : '999',
-                               "codes.coderId": { $ne : req.params.coder_id }
-                      }, function(err, doc) {
-                        if (err) {
-                            res.send(err);
-                        } else if (doc) {
-                            res.json(doc);
-                        } else { // If no IR and regular documents remain, return this
-                          res.json({ headline: 'No more articles to code', preintro:'',intro:'',subheadline:'',story:'',_id:'' });
-                        }
-                    })
-                  }
-              });
-
-            }
-        } else {
-          res.json({ message: 'No model exists for handling this query, please inform the administrator at erik.devries@uis.no', error: 1 });
+router.route('/coding')
+    .put(function(req, res) {
+      var finished = { title: 'No more articles to code', preteaser:'',teaser:'',subtitle:'',text:'',_id:'' };
+      var coderQuery = {
+        "index": "inca","type": "doc","body": {"query":
+        {"bool": {"filter": [{"term":{"codableBy": null}},
+                  {"term":{"country":null}},
+                  {"bool": {"must_not": [
+                    {"nested": {"path": "codes","query": {"term": {"codes.coderId": null}}}}
+                  ]}}
+                ]
+            } }
         }
-
-      })
+      }
+      coderQuery.body.query.bool.filter[0].term.codableBy = "2"; // Set to 999
+      coderQuery.body.query.bool.filter[1].term.country = req.body.country;
+      coderQuery.body.query.bool.filter[2].bool.must_not[0].nested.query.term["codes.coderId"] = req.body.coderId;
+      var ir = Number;
+      client.count(coderQuery).then(function (resp) {
+        ir = resp.count;
+      }, function (err) {
+          console.trace(err.message);
+          res.json(err);
+      });
+      coderQuery.body.from = 0; // Setting from and size to limit actual queries to 1 doc
+      coderQuery.body.size = 1;
+      if (ir === 0) { // If no IR docs remain, serve regular doc
+        coderQuery.body.query.bool.filter[0].term.codableBy = req.body.coderId;
+        client.search(coderQuery).then(function (resp) {
+            if (resp.hits.total > 0) {
+              res.json(cleanArticle(resp))
+            } else {
+              res.json(finished);
+            }
+        }, function (err) {
+            console.trace(err.message);
+            res.json(err)
+        })
+      } else {
+        // If IR docs remain, serve these first
+        client.search(coderQuery).then(function (resp) {
+            if (resp.hits.total > 0) {
+              res.json(cleanArticle(resp))
+            } else {
+              res.json(finished);
+            }
+        }, function (err) {
+            console.trace(err.message);
+            res.json(err)
+        })
+      }
+  })
 
 //Route to get the number of coded/remaining articles
-router.route('/docs/:country/coder/:coder_id/count')
-        .get(function(req, res) {
-          if (countries[req.params.country]) {
-            countries[req.params.country].aggregate (
+router.route('/codercount')
+        .put(function(req, res) {
+          var countQuery = {"index": "inca","type": "doc","body": {"query":
+                            {"bool": {"filter":[{"term":{"codableBy": null}},
+                                      {"term":{"country":null}}]
+                            } }
+                          } }
+          var codedQuery = {"index": "inca","type": "doc","body": {"query":
+                            {"bool": {"filter": [{"term":{"country":null}},
+                                      {"bool": {"filter": [
+                                        {"nested":{"path": "codes","query": {"term": {"codes.coderId": null}}}}
+                                      ] } }
+                            ] } }
+                          } }
+          countQuery.body.query.bool.filter[1].term.country = req.body.country;
+          countQuery.body.query.bool.filter[0].term.codableBy = req.body.coderId;
+          client.count(countQuery).then(function (resp) {
+            var coderTotal = resp.count;
+            countQuery.body.query.bool.filter[0].term.codableBy = "999";
+            client.count(countQuery).then(function (resp) {
+              var irTotal = resp.count;
+              codedQuery.body.query.bool.filter[1].bool.filter[0].nested.query.term["codes.coderId"] = req.body.coderId;
+              codedQuery.body.query.bool.filter[0].term.country = req.body.country;
+              delete countQuery.body.query.bool.filter[0];
+              client.count(codedQuery).then(function (resp) {
+                var coded = resp.count;
+                result = {"total": coderTotal+irTotal, "coded": coded, "remaining": (coderTotal+irTotal)-coded}
+                res.json(result);
+              }, function (err) {
+                  console.trace(err.message);
+                  res.json(err);
+              });
 
-                    {$match:
-                      {$or: [
-                        {codableBy: req.params.coder_id},
-                        {codableBy: '999'}
-                      ]
-                      }
-                    },
-                    {$group: {
-                      _id:{ "$cond": [{ "$gt": [ "$codes.coderId", null ] }, {$in: [req.params.coder_id, "$codes.coderId"]}, false ] },
-                      count: { $sum: 1 }
-                      }
-                    }
-
-            , function (err, result) {
-                  if (err) {
-                      res.send(err);
-                  }
-                  res.json(result);
+            }, function (err) {
+                console.trace(err.message);
+                res.json(err);
+            });
+          }, function (err) {
+              console.trace(err.message);
+              res.json(err);
           });
-        } else {
-          res.json({ message: 'No model exists for handling this query, please inform the administrator at erik.devries@uis.no', error: 1 });
-        }
-
       })
 
 // Route to get list of survey JSONs
-router.route('/surveys/:country')
-	.get(function(req, res) {
-		countries['survey'].find({country: req.params.country},'title',{sort:{title: 1}},function(err, surveys) {
-			if (err) {
-				res.send(err);
-      } else {
-			res.json(surveys);
-      }
-		});
-})
+router.route('/surveys')
+  .put(function(req,res){
+    client.search({"index": "surveys","type": "doc","body":
+                    {"_source" : false,"from" : 0, "size" : 1000,"query" :
+                      {"bool": {"filter": [{"term":{"country": req.body.country}}]}}
+              },"filterPath": [ "hits.hits._id"]
+    }).then(function (resp) {
+      res.json(resp)
+    }, function (err) {
+        console.trace(err.message);
+        res.json(err)
+    });
+  })
 
 	.post(function(req, res) {
-
-		var document = new countries['survey']();		// create a new instance of the Document model
-		document.country = req.params.country;
-    document.title = req.body.title;
-    document.json = req.body.json;
-    document.active = req.body.active;
-    document.update = req.body.update;
-		document.save(function(err) {
-			if (err) {
-          res.json({ message: 'Survey not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2 });
-      } else {
-      res.json({ message: 'Document updated!', error: 0 });
-      }
-		});
-
-
-	})
-router.route('/surveys/:country/:survey_id')
-
-  .get(function(req, res) {
-    if (req.params.survey_id == "active") {
-      countries['survey'].findOne({country: req.params.country, active: 1}
-        , function(err, doc) {
-          if (err) {
-              res.send(err);
-          } else {
-          res.json(doc);
-          }
-      });
-    } else {
-      countries['survey'].findById(req.params.survey_id
-        , function(err, doc) {
-          if (err) {
-              res.send(err);
-          } else {
-          res.json(doc);
-          }
-      });
-    }
-  })
-
-  .put(function(req, res) {
-    countries['survey'].findById(req.params.survey_id
-      , function(err, doc) {
-          if (err) {
-              res.json({ message: 'Query error, survey could not be founde. Please inform the administrator at erik.devries@uis.no', error: 1 });
-          } else if (req.body && doc) { // only update if there is something to be updated, and the document exists
-            doc.title = req.body.title;
-            doc.json = req.body.json;
-            doc.active = req.body.active;
-            doc.update = req.body.update;
-
-            doc.save(function(err) {
-                if (err) {
-                    res.json({ message: 'Survey not successfully saved, please inform the administrator at erik.devries@uis.no', error: 2 });
-                } else {
-                res.json({ message: 'Document updated!', error: 0 });
-                }
-            });
-          } else {
-            res.json({ message: 'Survey doesn\'t exist or request body empty, please inform the administrator at erik.devries@uis.no', error: 3 });
-          }
-      });
-  })
-  .delete(function(req, res) {
-    countries['survey'].findByIdAndRemove(req.params.survey_id
-      , function(err, doc) {
-          if (err) {
-              res.json({ message: 'Query error, survey could not be found. Please inform the administrator at erik.devries@uis.no', error: 1 });
-          } else {
-            res.json({ message: 'Survey deleted', error: 0 });
-          }
-        }
-      )
+    req.body.json = JSON.stringify(req.body.json);
+    client.index({index: 'surveys',type: 'doc',id: req.body.survey,body:
+                  {"country": req.body.country,"json": req.body.json}
+    }).then(function (resp) {
+        console.log(resp);
+        res.json(resp);
+    }, function (err) {
+        console.trace(err.message);
+        res.json(err)
     });
+	})
+
+  .delete(function(req, res) {
+    client.delete({index: 'surveys',type: 'doc',id: req.body.survey
+  }).then(function (resp) {
+        console.log(resp);
+        res.json(resp);
+    }, function (err) {
+        console.trace(err.message);
+        res.json(err)
+    });
+    });
+router.route('/survey')
+.put(function(req, res) {
+  client.get({index: 'surveys',type: 'doc',id: req.body.survey
+  }).then(function (resp) {
+      console.log(resp);
+      parsed = JSON.parse(resp._source.json);
+      res.json(parsed);
+  }, function (err) {
+      console.trace(err.message);
+      res.json(err)
+  });
+})
 
 // REGISTER OUR ROUTES -------------------------------
 // all of our routes will be prefixed with /api

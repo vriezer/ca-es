@@ -81,6 +81,7 @@ curl -XPUT 'localhost:9200/inca?pretty' -H 'Content-Type: application/json' -d'
         "number_of_replicas": 0
     },
     "mappings" : {
+        "doc": {
             "properties" : {
                 "doctype" : { "type" : "keyword" },
                 "publication_date" : {"type":"date"},
@@ -95,6 +96,7 @@ curl -XPUT 'localhost:9200/inca?pretty' -H 'Content-Type: application/json' -d'
                 "byline":{"type":"text"},
                 "misc":{"type":"nested"}
             }
+        }
     }
 }
 '
@@ -114,10 +116,29 @@ curl -XPUT 'localhost:9200/inca/_mapping/doc?pretty' -H 'Content-Type: applicati
       "codableBy":{"type":"keyword"},
       "codes":{"type":"nested"},
       "byline":{"type":"text"},
-      "misc":{"type":"nested", "dynamic":"false"}
+      "misc":{"type":"nested", "dynamic":"false"},
+      "country":{"type":"keyword"}
   }
 }
 '
+// Mapping for survey
+curl -XPUT 'localhost:9200/surveys?pretty' -H 'Content-Type: application/json' -d'
+{
+    "settings" : {
+        "number_of_shards" : 1,
+        "number_of_replicas": 0
+    },
+    "mappings" : {
+        "doc": {
+  "properties" : {
+    "country": {"type": "keyword"},
+    "json": {"type": "text", "index": "false"}
+  }
+}
+}
+}
+'
+
 
 //To remove the "codes" variable from all documents in inca
 curl -XPOST 'localhost:9200/inca/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
@@ -140,23 +161,11 @@ curl -XPOST 'localhost:9200/inca/_update_by_query?pretty' -H 'Content-Type: appl
 curl -XPOST 'localhost:9200/inca/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
-    "source": "ctx._source.codableBy = \"1\""
+    "source": "ctx._source.country = \"no\""
   },
-  "size" : 10,
-  "query" : {
-      "function_score" : {
-        "query": {
-        "bool": {
-            "must_not": {
-                "exists": {
-                    "field": "codableBy"
-                }
-            }
-        }
-    },
-"random_score": { "seed": "42"}
-}
-}
+  "query": {
+          "match_all": {}
+      }
 
 }
 '
@@ -177,7 +186,7 @@ curl -XGET 'localhost:9200/inca/_search?pretty' -H 'Content-Type: application/js
               }
           }
       },
-  "random_score": { "seed": "43"}
+  "random_score": { "seed": "42"}
   }
   }
 }
