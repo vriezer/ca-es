@@ -16,16 +16,16 @@
 Creating list of surveys to edit in a dropdown menu, and setting the corresponding
 survey JSON on click
 */
-var workspace = {};
-workspace['baseurl'] = 'http://localhost:3000/api';
+var params = {};
+params.baseurl = 'http://localhost:3000/api';
 $(document).ready(function() {
-  workspace['country'] = window.location.search.substr(1);
+  params.country = window.location.search.substr(1);
 
   $.ajax({
       type: "PUT",
-      url: workspace['baseurl']+"/surveys",
+      url: params.baseurl+"/surveys",
       contentType: "application/json",
-      data: '{"country":"'+workspace['country']+'"}',
+      data: '{"country":"'+params.country+'"}',
       success: function(response) {
         $.each(response.hits.hits, function(i, option) {
                 $('#countrySelect').append($('<option/>').attr("value", option._id).text(option._id));
@@ -43,9 +43,9 @@ $(document).ready(function() {
         if ($('#sv_title').val()) {
           $.ajax({
               type: "DELETE",
-              url: workspace['baseurl']+"/surveys",
+              url: params.baseurl+"/surveys",
               contentType: "application/json",
-              data: '{"title":"'+  $('#sv_title').val()+'"}',
+              data: '{"survey":"'+  $('#sv_title').val()+'"}',
               success: function(response) {
                   if (response.result === "deleted") {
                         alert("Survey deleted sucessfully")
@@ -74,9 +74,9 @@ $(document).ready(function() {
     $('#sv_title').val($(this).find('option:selected').val());
     $.ajax({
         type: "PUT",
-        url: workspace['baseurl']+"/survey",
+        url: params.baseurl+"/survey",
         contentType: "application/json",
-        data: '{"title":"'+  $('#sv_title').val()+'"}',
+        data: '{"survey":"'+  $('#sv_title').val()+'"}',
         success: function(response) {
             if (response.pages) {
               survey.text = JSON.stringify(response);
@@ -136,9 +136,9 @@ survey.saveSurveyFunc = function() {
 
     $.ajax({
         type: "POST",
-        url: workspace['baseurl']+"/surveys",
+        url: params.baseurl+"/surveys",
         contentType: "application/json",
-        data: '{"title":"'+  $('#sv_title').val()+'", "country":"'+workspace['country']+'", "json": '+survey.text+'}',
+        data: '{"survey":"'+  $('#sv_title').val()+'", "country":"'+params.country+'", "json": '+survey.text+'}',
         success: function(response) {
             if (response.result === "created") {
               alert("Survey created sucessfully");

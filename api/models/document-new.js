@@ -85,16 +85,48 @@ curl -XPUT 'localhost:9200/inca?pretty' -H 'Content-Type: application/json' -d'
             "properties" : {
                 "doctype" : { "type" : "keyword" },
                 "publication_date" : {"type":"date"},
-                "text":{"type":"text"},
+                "text":{"type":"text",
+                          "fields": {
+                            "length": {
+                              "type":     "token_count",
+                              "analyzer": "whitespace"
+                            }
+                          }},
                 "category":{"type":"text"},
-                "teaser":{"type":"text"},
-                "preteaser":{"type":"text"},
-                "title":{"type":"text"},
-                "subtitle":{"type":"text"},
+                "teaser":{"type":"text",
+                          "fields": {
+                            "length": {
+                              "type":     "token_count",
+                              "analyzer": "whitespace"
+                            }
+                          }},
+                "preteaser":{"type":"text",
+                          "fields": {
+                            "length": {
+                              "type":     "token_count",
+                              "analyzer": "whitespace"
+                            }
+                          }},
+                "title":{"type":"text",
+                          "fields": {
+                            "length": {
+                              "type":     "token_count",
+                              "analyzer": "whitespace"
+                            }
+                          }},
+                "subtitle":{"type":"text",
+                          "fields": {
+                            "length": {
+                              "type":     "token_count",
+                              "analyzer": "whitespace"
+                            }
+                          }},
                 "codableBy":{"type":"keyword"},
-                "codes":{"type":"nested"},
+                "codes":{"type":"object"},
+                "reliabilityCodes": {"type": "nested"},
                 "byline":{"type":"text"},
-                "misc":{"type":"nested"}
+                "misc":{"type":"object", "enabled":"false", "dynamic": "false"},
+                "country":{"type":"keyword"}
             }
         }
     }
@@ -105,19 +137,6 @@ curl -XPUT 'localhost:9200/inca?pretty' -H 'Content-Type: application/json' -d'
 curl -XPUT 'localhost:9200/inca/_mapping/doc?pretty' -H 'Content-Type: application/json' -d'
 {
   "properties" : {
-      "doctype" : { "type" : "keyword" },
-      "publication_date" : {"type":"date"},
-      "text":{"type":"text"},
-      "category":{"type":"text"},
-      "teaser":{"type":"text"},
-      "preteaser":{"type":"text"},
-      "title":{"type":"text"},
-      "subtitle":{"type":"text"},
-      "codableBy":{"type":"keyword"},
-      "codes":{"type":"nested"},
-      "byline":{"type":"text"},
-      "misc":{"type":"nested", "dynamic":"false"},
-      "country":{"type":"keyword"}
   }
 }
 '
@@ -144,7 +163,7 @@ curl -XPUT 'localhost:9200/surveys?pretty' -H 'Content-Type: application/json' -
 curl -XPOST 'localhost:9200/inca/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
-    "source": "ctx._source.remove(\"codes\")"
+    "source": "ctx._source.remove(\"codableBy\")"
   }
 }
 '

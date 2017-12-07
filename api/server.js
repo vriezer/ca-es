@@ -124,21 +124,32 @@ function cleanArticle(resp) {
   return cleaned;
 }
 
-function updateArticle(docid, script, update) {
-  return client.update({
-    index: 'inca',
-    type: 'doc',
-    id: docid,
-    body: {
-      script: {
-        inline: script,
-      params: { code: update }
-      }
-    }
-  })
+function selectForCoding(qty,minLength) {
+  var query = {"index": "inca","type": "doc","body":
+                  {"_source" : false,"size" : qty,"query" :
+                    {"function_score" : {"query":
+                      {
+                        "bool": {
+                          "must_not": {"exists": {"field": "codableBy"}}}},
+                        "random_score": { "seed": "42"}
+                      } }
+                  }, "filterPath": [ "hits.hits._id"]
+  };
+  if (minLength) {
+    query.body.query.function_score.query.bool.filter =
+    {
+        "script" : {
+            "script" : {
+                "source": "doc[\"text.length\"].value+doc[\"title.length\"].value+doc[\"subtitle.length\"].value+doc[\"teaser.length\"].value+doc[\"preteaser.length\"].value > "+minLength+"",
+                "lang": "painless"
+             }
+        }
+    };
+  }
+  return query;
 }
-var staticint = 2; // Defines the static value against which to check randint
-var maxint = 2; // Defines the maximum range of randint, from 1 to maxint inclusive
+//var staticint = 2; // Defines the static value against which to check randint
+//var maxint = 2; // Defines the maximum range of randint, from 1 to maxint inclusive
 // configure app to use bodyParser()
 // this will let us get the data from a POST
 
@@ -211,52 +222,56 @@ router.route('/admin/count')
 
 router.route('/update')
       .put(function(req, res) {
-        if (req.body.tooshort === 1) {
-          updateArticle(req.body.id,"ctx._source.codableBy = params.code","-1")
+        client.update({
+                 index: 'inca',
+                 type: 'doc',
+                 id: req.body.id,
+                 body: {
+                   script: {
+                     inline: "if (ctx._source.reliabilityCodes != null && ctx._source.containsKey(\"reliabilityCodes\") && ctx._source.codableBy == \"999\"){ctx._source.reliabilityCodes.add(params.code)} else if (ctx._source.codableBy == \"999\") {ctx._source.reliabilityCodes = [params.code]} else {ctx._source.codes = params.code}",
+                     // Alternative check if codes exists, it can either not exist or be null, both give problems
+
+                   params: { code: req.body.codes }
+                   }
+                 }
+               })
             .then(function (resp) {
                 res.json(resp);
             }, function (err) {
                 console.log(err);
                 res.json(err);
             });
-      } else {
-          updateArticle(req.body.id,"if (ctx._source.containsKey(\"codes\")) {ctx._source.codes.add(params.code)} else {ctx._source.codes = [params.code]}",req.body.codes )
-            .then(function (resp) {
-                res.json(resp);
-            }, function (err) {
-                console.log(err);
-                res.json(err);
-            });
-      }
       });
 
 
 // Route for setting codableBy
 router.route('/admin/codable')
-
 .put(function(req,res){
-  client.search({"index": "inca","type": "doc","body":
-                  {"_source" : false,"from" : 0,"size" : req.body.qty,"query" :
-                    {"function_score" : {"query":
-                      {"bool": {"must_not": {"exists": {"field": "codableBy"}}}},
-                        "random_score": { "seed": "42"}
-                      } }
-                  }, "filterPath": [ "hits.hits._id"]
-  }).then(function (resp) {
-      var bulk = [];
-      resp.hits.hits.forEach(function(item) {
-        console.log(item._id);
-        bulk.push({update: { _index: 'inca', _type: 'doc', _id: item._id } });
-        bulk.push({ doc: { codableBy: req.body.coderId}});
-      });
-          client.bulk({body: bulk
-          }).then(function (resp) {
-              console.log(resp);
-              res.json(resp);
-          }, function (err) {
-              console.trace(err.message);
-              res.json(err)
-          });
+
+  if (req.body.minLength) {
+    selectQuery = selectForCoding(req.body.qty,req.body.minLength);
+  } else {
+    selectQuery = selectForCoding(req.body.qty);
+  }
+  client.search(selectQuery).then(function (resp) {
+      if (resp.hits) {
+        var bulk = [];
+        resp.hits.hits.forEach(function(item) {
+          console.log(item._id);
+          bulk.push({update: { _index: 'inca', _type: 'doc', _id: item._id } });
+          bulk.push({ doc: { codableBy: req.body.coderId}});
+        });
+            client.bulk({body: bulk
+            }).then(function (resp) {
+                console.log(resp);
+                res.json(resp);
+            }, function (err) {
+                console.trace(err.message);
+                res.json(err)
+            });
+      } else {
+        res.json('{"message": "No more articles to be selected"}');
+      }
 
   }, function (err) {
       console.trace(err.message);
@@ -274,50 +289,48 @@ router.route('/coding')
         "index": "inca","type": "doc","body": {"query":
         {"bool": {"filter": [{"term":{"codableBy": null}},
                   {"term":{"country":null}},
-                  {"bool": {"must_not": [
-                    {"nested": {"path": "codes","query": {"term": {"codes.coderId": null}}}}
-                  ]}}
-                ]
+                  {"term":{"codes.coderId": null}},
+                  ],
+                "must_not": {"terms": {"_id": req.body.ids}}
+              }
             } }
         }
-      }
-      coderQuery.body.query.bool.filter[0].term.codableBy = "2"; // Set to 999
+      coderQuery.body.query.bool.filter[0].term.codableBy = "999";
       coderQuery.body.query.bool.filter[1].term.country = req.body.country;
-      coderQuery.body.query.bool.filter[2].bool.must_not[0].nested.query.term["codes.coderId"] = req.body.coderId;
-      var ir = Number;
+      coderQuery.body.query.bool.filter[2].term["codes.coderId"] = req.body.coderId;
       client.count(coderQuery).then(function (resp) {
-        ir = resp.count;
+        var ir = resp.count;
+        coderQuery.body.from = 0; // Setting from and size to limit actual queries to 1 doc
+        coderQuery.body.size = 1;
+        if (ir === 0) { // If no IR docs remain, serve regular doc
+          coderQuery.body.query.bool.filter[0].term.codableBy = req.body.coderId;
+          client.search(coderQuery).then(function (resp) {
+              if (resp.hits.total > 0) {
+                res.json(cleanArticle(resp))
+              } else {
+                res.json(finished);
+              }
+          }, function (err) {
+              console.trace(err.message);
+              res.json(err)
+          })
+        } else {
+          // If IR docs remain, serve these first
+          client.search(coderQuery).then(function (resp) {
+              if (resp.hits.total > 0) {
+                res.json(cleanArticle(resp))
+              } else {
+                res.json(finished);
+              }
+          }, function (err) {
+              console.trace(err.message);
+              res.json(err)
+          })
+        }
       }, function (err) {
           console.trace(err.message);
           res.json(err);
       });
-      coderQuery.body.from = 0; // Setting from and size to limit actual queries to 1 doc
-      coderQuery.body.size = 1;
-      if (ir === 0) { // If no IR docs remain, serve regular doc
-        coderQuery.body.query.bool.filter[0].term.codableBy = req.body.coderId;
-        client.search(coderQuery).then(function (resp) {
-            if (resp.hits.total > 0) {
-              res.json(cleanArticle(resp))
-            } else {
-              res.json(finished);
-            }
-        }, function (err) {
-            console.trace(err.message);
-            res.json(err)
-        })
-      } else {
-        // If IR docs remain, serve these first
-        client.search(coderQuery).then(function (resp) {
-            if (resp.hits.total > 0) {
-              res.json(cleanArticle(resp))
-            } else {
-              res.json(finished);
-            }
-        }, function (err) {
-            console.trace(err.message);
-            res.json(err)
-        })
-      }
   })
 
 //Route to get the number of coded/remaining articles
@@ -330,11 +343,9 @@ router.route('/codercount')
                           } }
           var codedQuery = {"index": "inca","type": "doc","body": {"query":
                             {"bool": {"filter": [{"term":{"country":null}},
-                                      {"bool": {"filter": [
-                                        {"nested":{"path": "codes","query": {"term": {"codes.coderId": null}}}}
+                                      {"term": {"codes.coderId": null}}
                                       ] } }
-                            ] } }
-                          } }
+                            } }
           countQuery.body.query.bool.filter[1].term.country = req.body.country;
           countQuery.body.query.bool.filter[0].term.codableBy = req.body.coderId;
           client.count(countQuery).then(function (resp) {
@@ -342,7 +353,7 @@ router.route('/codercount')
             countQuery.body.query.bool.filter[0].term.codableBy = "999";
             client.count(countQuery).then(function (resp) {
               var irTotal = resp.count;
-              codedQuery.body.query.bool.filter[1].bool.filter[0].nested.query.term["codes.coderId"] = req.body.coderId;
+              codedQuery.body.query.bool.filter[1].term["codes.coderId"] = req.body.coderId;
               codedQuery.body.query.bool.filter[0].term.country = req.body.country;
               delete countQuery.body.query.bool.filter[0];
               client.count(codedQuery).then(function (resp) {
