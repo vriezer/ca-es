@@ -115,10 +115,13 @@ in the currently used dataset!!!
 //   return Math.floor(Math.random() * (max - min + 1)) + min; // Max and min inclusive
 // }
 
-function cleanArticle(resp) {
+function cleanArticle(resp,update) {
   var cleaned = resp.hits.hits[0]._source;
-  delete cleaned.codes;
+  if (!update) {
+    delete cleaned.codes;
+  }
   delete cleaned.codableBy;
+  delete cleaned.reliabilityCodes;
   delete cleaned.misc;
   cleaned._id = resp.hits.hits[0]._id;
   return cleaned;
@@ -131,7 +134,8 @@ function selectForCoding(qty,minLength) {
                       {
                         "bool": {
                           "must_not": {"exists": {"field": "codableBy"}}}},
-                        "random_score": { "seed": "42"}
+                        "random_score": {},
+                        "boost_mode": "sum"
                       } }
                   }, "filterPath": [ "hits.hits._id"]
   };
@@ -245,6 +249,15 @@ router.route('/update')
 
 
 // Route for setting codableBy
+
+// Similar route for updatable, based on setting an "update" variable
+// "update" can have 2 values: "1" or "2", 1 says it still needs to be updated
+// 2 says it has been updated.
+// Interface will contain the option to define specific variable values that need
+// to be matched in order to be selected as updatable.
+
+//The codable and updatable routes should trigger an explicit refresh the index,
+// wait for it to complete, and only after completion allow more queries
 router.route('/admin/codable')
 .put(function(req,res){
 
@@ -255,20 +268,21 @@ router.route('/admin/codable')
   }
   client.search(selectQuery).then(function (resp) {
       if (resp.hits) {
-        var bulk = [];
-        resp.hits.hits.forEach(function(item) {
-          console.log(item._id);
-          bulk.push({update: { _index: 'inca', _type: 'doc', _id: item._id } });
-          bulk.push({ doc: { codableBy: req.body.coderId}});
-        });
-            client.bulk({body: bulk
-            }).then(function (resp) {
-                console.log(resp);
-                res.json(resp);
-            }, function (err) {
-                console.trace(err.message);
-                res.json(err)
-            });
+        res.json(resp);
+        // var bulk = [];
+        // resp.hits.hits.forEach(function(item) {
+        //   console.log(item._id);
+        //   bulk.push({update: { _index: 'inca', _type: 'doc', _id: item._id } });
+        //   bulk.push({ doc: { codableBy: req.body.coderId}});
+        // });
+        //     client.bulk({body: bulk
+        //     }).then(function (resp) {
+        //         console.log(resp);
+        //         res.json(resp);
+        //     }, function (err) {
+        //         console.trace(err.message);
+        //         res.json(err)
+        //     });
       } else {
         res.json('{"message": "No more articles to be selected"}');
       }
@@ -285,25 +299,32 @@ router.route('/admin/codable')
 router.route('/coding')
     .put(function(req, res) {
       var finished = { title: 'No more articles to code', preteaser:'',teaser:'',subtitle:'',text:'',_id:'' };
-      var coderQuery = {
-        "index": "inca","type": "doc","body": {"query":
-        {"bool": {"filter": [{"term":{"codableBy": null}},
-                  {"term":{"country":null}},
-                  {"term":{"codes.coderId": null}},
+      var coderQuery = {"index": "inca","type": "doc","body":
+      {"query":
+      {"function_score" : {"query":
+      {
+        "bool": {"filter": [{"term":{"codableBy": "999"}},
+                  {"term":{"country":req.body.country}},
+                  {"bool": {"must_not": [
+                    {"nested": {"path": "reliabilityCodes","query": {"term": {"reliabilityCodes.coderId": req.body.coderId}}}}]}}
                   ],
-                "must_not": {"terms": {"_id": req.body.ids}}
+                "must_not": [{"terms": {"_id": req.body.ids}},
+                {"term":{"codes.coderId": req.body.coderId}}
+              ]
               }
-            } }
+            },
+              "random_score": {},
+              "boost_mode": "sum"
+           }
         }
-      coderQuery.body.query.bool.filter[0].term.codableBy = "999";
-      coderQuery.body.query.bool.filter[1].term.country = req.body.country;
-      coderQuery.body.query.bool.filter[2].term["codes.coderId"] = req.body.coderId;
+}};
+
       client.count(coderQuery).then(function (resp) {
         var ir = resp.count;
         coderQuery.body.from = 0; // Setting from and size to limit actual queries to 1 doc
         coderQuery.body.size = 1;
-        if (ir === 0) { // If no IR docs remain, serve regular doc
-          coderQuery.body.query.bool.filter[0].term.codableBy = req.body.coderId;
+        if (ir === 0 && !req.body.update) { // If no IR docs remain, serve regular doc
+          coderQuery.body.query.function_score.query.bool.filter[0].term.codableBy = req.body.coderId;
           client.search(coderQuery).then(function (resp) {
               if (resp.hits.total > 0) {
                 res.json(cleanArticle(resp))
@@ -314,7 +335,23 @@ router.route('/coding')
               console.trace(err.message);
               res.json(err)
           })
-        } else {
+        } else if (req.body.update) {
+          coderQuery.body.query.function_score.query.bool.filter[0].term.codableBy = req.body.coderId;
+          coderQuery.body.query.function_score.query.bool.filter[2] = coderQuery.body.query.function_score.query.bool.must_not[1];
+          coderQuery.body.query.function_score.query.bool.must_not.pop();
+          client.search(coderQuery).then(function (resp) {
+              if (resp.hits.total > 0) {
+                res.json(cleanArticle(resp,req.body.update))
+              } else {
+                res.json(finished);
+              }
+          }, function (err) {
+              console.trace(err.message);
+              res.json(err)
+          })
+        }
+
+        else {
           // If IR docs remain, serve these first
           client.search(coderQuery).then(function (resp) {
               if (resp.hits.total > 0) {
@@ -337,25 +374,20 @@ router.route('/coding')
 router.route('/codercount')
         .put(function(req, res) {
           var countQuery = {"index": "inca","type": "doc","body": {"query":
-                            {"bool": {"filter":[{"term":{"codableBy": null}},
-                                      {"term":{"country":null}}]
+                            {"bool": {"filter":[{"term":{"codableBy": req.body.coderId}},
+                                      {"term":{"country":req.body.country}}]
                             } }
                           } }
           var codedQuery = {"index": "inca","type": "doc","body": {"query":
-                            {"bool": {"filter": [{"term":{"country":null}},
-                                      {"term": {"codes.coderId": null}}
+                            {"bool": {"filter": [{"term":{"country":req.body.country}},
+                                      {"term": {"codes.coderId": req.body.coderId}}
                                       ] } }
                             } }
-          countQuery.body.query.bool.filter[1].term.country = req.body.country;
-          countQuery.body.query.bool.filter[0].term.codableBy = req.body.coderId;
           client.count(countQuery).then(function (resp) {
             var coderTotal = resp.count;
             countQuery.body.query.bool.filter[0].term.codableBy = "999";
             client.count(countQuery).then(function (resp) {
               var irTotal = resp.count;
-              codedQuery.body.query.bool.filter[1].term["codes.coderId"] = req.body.coderId;
-              codedQuery.body.query.bool.filter[0].term.country = req.body.country;
-              delete countQuery.body.query.bool.filter[0];
               client.count(codedQuery).then(function (resp) {
                 var coded = resp.count;
                 result = {"total": coderTotal+irTotal, "coded": coded, "remaining": (coderTotal+irTotal)-coded}

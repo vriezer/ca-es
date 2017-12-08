@@ -152,23 +152,7 @@ function setPage() {
   /*Setting up the surveyJS instance*/
   Survey.Survey.cssType = "bootstrap";
   Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
-  $.ajax({
-      type: "PUT",
-      url: params.baseUrl+"/survey",
-      contentType: "application/json",
-      data: JSON.stringify(params.query),
-      success: function(response) {
-            params.json = JSON.stringify(response);
-            params.survey = new Survey.Model(params.json);
-            $("#surveyContainer").Survey({
-                model:params.survey,
-                css: params.css
-            });
-      },
-      error: function(){
-        alert("Server error: Survey could not be loaded");
-      }
-  });
+
 /*Getting and displaying the article after a coder has been selected*/
     $.ajax({
         type: "PUT",
@@ -178,6 +162,29 @@ function setPage() {
         success: function(response) {
           params.doc = response;
           params.query.ids.push(params.doc._id);
+          $.ajax({
+              type: "PUT",
+              url: params.baseUrl+"/survey",
+              contentType: "application/json",
+              data: JSON.stringify(params.query),
+              success: function(response) {
+                    params.json = JSON.stringify(response);
+                    params.survey = new Survey.Model(params.json);
+                    if (params.doc.codes) {
+                      params.survey.data = params.doc.codes;
+                    }
+                    $("#surveyContainer").Survey({
+                        model:params.survey,
+                        css: params.css
+                    });
+                    $('#container').animate({ // Eye-candy
+                      opacity: 1
+                    }, 500);
+              },
+              error: function(){
+                alert("Server error: Survey could not be loaded");
+              }
+          });
           $('#txt-meta').text('ID:'+params.doc._id+'   Publication date: '+new Date(params.doc.publication_date).toLocaleDateString());
           var introlength = 0;
           if (params.doc.title) {
@@ -218,14 +225,12 @@ function setPage() {
           alert("Server error: Could not load article to code");
         }
     });
-    $('#container').animate({ // Eye-candy
-      opacity: 1
-    }, 500);
   if (params.query.ids.length > 9) {
     alert(params.query.ids);
     params.query.ids.shift();
     alert(params.query.ids);
   }
+
 }
 
 $(document).ready(function() {
