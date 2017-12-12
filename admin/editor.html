@@ -12,20 +12,26 @@
 <script src="/js/survey.ko.min.js"></script>
 <script src="/js/surveyeditor.min.js"></script>
 <script type="text/javascript" charset="utf-8">
-/*
-Creating list of surveys to edit in a dropdown menu, and setting the corresponding
-survey JSON on click
-*/
-var params = {};
-params.baseurl = 'http://localhost:3000/api';
-$(document).ready(function() {
-  params.country = window.location.search.substr(1);
+function QueryStringToJSON() {
+  var pairs = location.search.slice(1).split('&');
 
+  var result = {};
+  pairs.forEach(function(pair) {
+      pair = pair.split('=');
+      result[pair[0]] = decodeURIComponent(pair[1] || '');
+  });
+
+  return result;
+}
+var params = {};
+params.query = QueryStringToJSON();
+params.baseUrl = 'http://linux01.uis.no/api';
+$(document).ready(function() {
   $.ajax({
       type: "PUT",
-      url: params.baseurl+"/surveys",
+      url: params.baseUrl+"/surveys",
       contentType: "application/json",
-      data: '{"country":"'+params.country+'"}',
+      data: '{"country":"'+params.query.country+'"}',
       success: function(response) {
         $.each(response.hits.hits, function(i, option) {
                 $('#countrySelect').append($('<option/>').attr("value", option._id).text(option._id));
@@ -43,7 +49,7 @@ $(document).ready(function() {
         if ($('#sv_title').val()) {
           $.ajax({
               type: "DELETE",
-              url: params.baseurl+"/surveys",
+              url: params.baseUrl+"/survey",
               contentType: "application/json",
               data: '{"survey":"'+  $('#sv_title').val()+'"}',
               success: function(response) {
@@ -74,7 +80,7 @@ $(document).ready(function() {
     $('#sv_title').val($(this).find('option:selected').val());
     $.ajax({
         type: "PUT",
-        url: params.baseurl+"/survey",
+        url: params.baseUrl+"/survey",
         contentType: "application/json",
         data: '{"survey":"'+  $('#sv_title').val()+'"}',
         success: function(response) {
@@ -136,9 +142,9 @@ survey.saveSurveyFunc = function() {
 
     $.ajax({
         type: "POST",
-        url: params.baseurl+"/surveys",
+        url: params.baseUrl+"/survey",
         contentType: "application/json",
-        data: '{"survey":"'+  $('#sv_title').val()+'", "country":"'+params.country+'", "json": '+survey.text+'}',
+        data: '{"survey":"'+  $('#sv_title').val()+'", "country":"'+params.query.country+'", "json": '+survey.text+'}',
         success: function(response) {
             if (response.result === "created") {
               alert("Survey created sucessfully");
