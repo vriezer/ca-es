@@ -398,7 +398,6 @@ router.route('/survey')
         res.json(err)
     });
     });
-})
 
 // REGISTER OUR ROUTES -------------------------------
 // all of our routes will be prefixed with /api
