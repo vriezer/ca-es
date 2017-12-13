@@ -374,7 +374,7 @@ router.route('/survey')
   }, function (err) {
       console.trace(err.message);
       res.json(err)
-  });
+  })
   .post(function(req, res) {
     // Stringifying JSON for easy storage
     req.body.json = JSON.stringify(req.body.json);
