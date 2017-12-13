@@ -83,7 +83,7 @@ app.use(function(req, res, next) {
     next();
 });
 
-var port = process.env.PORT || 3000;        // set our port
+var port = process.env.PORT || 4000;        // set our port
 
 // Setting up the connection to ElasticSearch
 var elasticsearch = require('elasticsearch');
