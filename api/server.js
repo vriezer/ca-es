@@ -375,6 +375,7 @@ router.route('/survey')
       console.trace(err.message);
       res.json(err)
   })
+})
   .post(function(req, res) {
     // Stringifying JSON for easy storage
     req.body.json = JSON.stringify(req.body.json);
@@ -401,7 +402,7 @@ router.route('/survey')
 
 // REGISTER OUR ROUTES -------------------------------
 // all of our routes will be prefixed with /api
-app.use('/api', router);
+app.use('/api_v2', router);
 
 // START THE SERVER
 // =============================================================================
