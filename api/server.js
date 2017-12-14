@@ -324,6 +324,10 @@ router.route('/codercount')
                                       {"term": {"codes.coderId": req.body.coderId}}
                                       ] } }
                             } }
+          var irQuery = {"index": "inca","type": "doc","body": {"query":
+          {"bool": {"filter": [
+            {"nested": {"path": "reliabilityCodes","query": {"term": {"reliabilityCodes.coderId": req.body.coderId}}}}]}}
+          }}
           client.count(countQuery).then(function (resp) {
             var coderTotal = resp.count;
             countQuery.body.query.bool.filter[0].term.codableBy = "999";
@@ -331,8 +335,14 @@ router.route('/codercount')
               var irTotal = resp.count;
               client.count(codedQuery).then(function (resp) {
                 var coded = resp.count;
-                result = {"total": coderTotal+irTotal, "coded": coded, "remaining": (coderTotal+irTotal)-coded}
-                res.json(result);
+                client.count(irQuery).then(function (resp) {
+                  var irCoded = resp.count;
+                  result = {"total": coderTotal+irTotal, "coded": coded+irCoded, "remaining": coderTotal+irTotal-coded-irCoded}
+                  res.json(result);
+                }, function (err) {
+                    console.trace(err.message);
+                    res.json(err);
+                });
               }, function (err) {
                   console.trace(err.message);
                   res.json(err);
