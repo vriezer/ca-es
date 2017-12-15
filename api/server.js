@@ -155,10 +155,26 @@ router.route('/admin/codable')
                  "query": {
                    "bool": {
                      "must_not": [{"exists": {"field": "codes"}},
-                        {"exists": {"field": "reliabilityCodes"}}],
+                     {"nested": {
+                        "path": "reliabilityCodes",
+                        "query": {
+                            "bool": {
+                                "must": [ // Must is inverted by must_not above
+                                    { // So checking that reliabilityCodes does NOT exist
+                                        "exists": {
+                                            "field": "reliabilityCodes"
+                                        }
+                                    }
+                                ]
+                            }
+                        }
+                    }
+                  }
+                   ],
                      "filter": [{"term":{"country":req.body.country}},
                         {"term": {"codableBy": coderId}}]
-                   }}
+                   }
+                 }
               }
              })
              .then(function (resp1) {

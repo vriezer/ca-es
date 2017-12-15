@@ -85,7 +85,7 @@ params.query = QueryStringToJSON();
 /*Note: url will consist of the following: /?coderId=[]&country=[]&survey=[]&update=[true/false]*/
 var start;
 /*Setting up workspace variables like base url and country*/
-params.baseUrl = 'http://linux01.uis.no/api_v2';
+params.baseUrl = 'http://localhost:4000/api_v2';
 //params.minLength = 50; /*Setting the cutoff for article body length, default: 50*/
 params.maxLength = 150; // Set to -1 for no maximum cutoff
 params.query.ids=[42]; // Creating empty array for buffer of coded ids
