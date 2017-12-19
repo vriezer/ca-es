@@ -77,7 +77,7 @@
                       params.json = response;
                       $.ajax({
                           type: "PUT",
-                          url: params.baseUrl+"/admin/coders",
+                          url: params.baseUrl+"/coders",
                           contentType: "application/json",
                           data: '{"country":"'+params.query.country+'"}',
                           success: function(response) {
@@ -99,7 +99,6 @@
                                   }
                                   var codes = result.data;
                                   codes.country = params.query.country;
-                                  alert(JSON.stringify(codes));
                                   $.ajax({
                                       type: "PUT",
                                       url: params.baseUrl+"/admin/codable",
@@ -132,7 +131,7 @@
                                   data: JSON.stringify(params.query),
                                   success: function(response) {
                                     if (params.query.coderId != "999") {
-                                      var coderstats = '<p>Coder '+params.query.coderId+':<br>'+response.coded+'/'+response.total+' documents coded. '+response.remaining+' remaining.</p>';
+                                      var coderstats = '<p>Coder '+params.query.coderId+':<br>'+response.coded+'/'+response.total+' documents coded. '+response.remaining+' ('+response.irRemaining+') remaining.</p>';
                                       $("#coderinfo").append(coderstats);
                                     } else {
                                       var coderstats = '<p>Coder '+params.query.coderId+':<br>'+response.total/2+' documents assigned as intercoder reliability documents</p>';
@@ -212,8 +211,6 @@ $(document).on("click",".sv_complete_btn_custom", function() {
       data.id = params.doc._id;
       data.codes = params.survey.data;
       data.codes.coderId = params.query.coderId;
-      data.codes.timeSpent = (end.getTime() - params.start)/ 1000 | 0;
-      data.codes.timeCoded = end.toISOString();
       //alert(JSON.stringify(data));
 
   });

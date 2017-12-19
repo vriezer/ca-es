@@ -26,21 +26,33 @@ function QueryStringToJSON() {
 var params = {};
 params.query = QueryStringToJSON();
 params.baseUrl = '/api';
-$(document).ready(function() {
+function setSurveyList(id) {
+$('#countrySelect').empty();
+$('#sv_title').empty();
+survey.text = "";
   $.ajax({
       type: "PUT",
       url: params.baseUrl+"/surveys",
       contentType: "application/json",
       data: '{"country":"'+params.query.country+'"}',
       success: function(response) {
-        $.each(response.hits.hits, function(i, option) {
-                $('#countrySelect').append($('<option/>').attr("value", option._id).text(option._id));
-            })
+        if (response.hits) {
+          $.each(response.hits.hits, function(i, option) {
+                  $('#countrySelect').append($('<option/>').attr("value", option._id).text(option._id));
+              })
+        }
+        if (id) {
+          $('#countrySelect option[value="'+id+'"]').attr('selected', true)
+        }
+        $("#countrySelect").change();
       },
       error: function(){
         alert("Surveys could not be retreived from server");
       }
   });
+};
+$(document).ready(function() {
+setSurveyList();
 
  $("#sv_delete").confirm({
       text: "Are you sure you want to delete this survey?",
@@ -55,6 +67,8 @@ $(document).ready(function() {
               success: function(response) {
                   if (response.result === "deleted") {
                         alert("Survey deleted sucessfully")
+                        setSurveyList();
+                        //$('#countrySelect option[value=""]').attr('selected', true)
                   } else {
                     alert("Survey was not deleted \n"+response);
                   }
@@ -77,23 +91,27 @@ $(document).ready(function() {
       dialogClass: "modal-dialog modal-lg" // Bootstrap classes for large modal
   });
   $("#countrySelect").on("change", function () {
-    $('#sv_title').val($(this).find('option:selected').val());
-    $.ajax({
-        type: "PUT",
-        url: params.baseUrl+"/survey",
-        contentType: "application/json",
-        data: '{"survey":"'+  $('#sv_title').val()+'"}',
-        success: function(response) {
-            if (response.pages) {
-              survey.text = JSON.stringify(response);
-            } else {
-              alert("Survey could not be loaded");
-            }
-        },
-        error: function(){
-          alert("Survey could not be loaded");
-        }
-    });
+    var id = $(this).find('option:selected').val()
+    $('#sv_title').val(id);
+    if (id) {
+      $.ajax({
+          type: "PUT",
+          url: params.baseUrl+"/survey",
+          contentType: "application/json",
+          data: '{"survey":"'+ id +'"}',
+          success: function(response) {
+              if (response.pages) {
+                survey.text = JSON.stringify(response);
+              } else {
+                alert("Survey could not be loaded");
+              }
+          },
+          error: function(){
+            alert("Survey could not be loaded");
+          }
+      });
+    }
+
   });
 });
   </script>
@@ -138,20 +156,16 @@ var survey = new SurveyEditor.SurveyEditor("surveyEditorContainer", editorOption
 //Setting this callback will make visible the "Save" button
 survey.saveSurveyFunc = function() {
     //save the survey JSON
-    alert(survey.text);
-
     $.ajax({
         type: "POST",
         url: params.baseUrl+"/survey",
         contentType: "application/json",
         data: '{"survey":"'+  $('#sv_title').val()+'", "country":"'+params.query.country+'", "json": '+survey.text+'}',
         success: function(response) {
-            if (response.result === "created") {
-              alert("Survey created sucessfully");
-            } else if (response.result === "updated") {
-              alert("Survey updated sucessfully");
-            }
-            else {
+            if (response.result) {
+              alert("Survey "+response.result+" sucessfully");
+              setSurveyList($('#sv_title').val());
+            } else {
               alert("Survey not saved successfully");
             }
         },

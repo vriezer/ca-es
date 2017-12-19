@@ -97,6 +97,8 @@ params.css = {
     "container": "hiddenpanel"
   }
 };
+
+// Eye-candy
 var themes = {
    "cerulean": "//bootswatch.com/3/cerulean/bootstrap.min.css",
    "cosmo": "//bootswatch.com/3/cosmo/bootstrap.min.css",
@@ -117,8 +119,7 @@ var themes = {
    "yeti": "//bootswatch.com/3/yeti/bootstrap.min.css"
 }
 
-//switches
-
+// Setting cookie for eye-candy
 if(Cookies.get('themeName') != null) {
     themeName = Cookies.get('themeName');
 
@@ -137,103 +138,134 @@ $(function() {
 });
 
 
-
+// Setting up the page
 function setPage() {
   params.start = (new Date()).getTime(); /* Getting start time of coding process*/
-  $('#txt-count').empty();
+  $('#txt-count').empty(); // Clearing all elements
   $('#txt-meta').empty();
   $('#txt-title').empty();
   $('#txt-subtitle').empty();
   $('#txt-intro').empty();
   $('#txt-body').empty();
+  // Setting remaining articles to code
   $('#txt-count').text(params.coded+'/'+params.total+' documents coded. '+params.remaining+' remaining');
-  params.coded += 1;
-  params.remaining -= 1;
+  params.coded += 1; // Adding one coded article per refresh
+  params.remaining -= 1; // Removing one remaining article per refresh
   /*Setting up the surveyJS instance*/
   Survey.Survey.cssType = "bootstrap";
   Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
-
-/*Getting and displaying the article after a coder has been selected*/
-    $.ajax({
-        type: "PUT",
-        url: params.baseUrl+"/coding",
-        contentType: "application/json",
-        data: JSON.stringify(params.query),
-        success: function(response) {
-          params.doc = response;
-          params.query.ids.push(params.doc._id);
-          $.ajax({
-              type: "PUT",
-              url: params.baseUrl+"/survey",
-              contentType: "application/json",
-              data: JSON.stringify(params.query),
-              success: function(response) {
-                    params.json = JSON.stringify(response);
-                    params.survey = new Survey.Model(params.json);
-                    if (params.doc.codes) {
-                      params.survey.data = params.doc.codes;
-                    }
-                    $("#surveyContainer").Survey({
-                        model:params.survey,
-                        css: params.css
-                    });
-                    $('#container').animate({ // Eye-candy
-                      opacity: 1
-                    }, 500);
-              },
-              error: function(){
-                alert("Server error: Survey could not be loaded");
-              }
+// Get coder list and check coderId against list
+  $.ajax({
+      type: "PUT",
+      url: params.baseUrl+"/coders",
+      contentType: "application/json",
+      async: false,
+      data: '{"country":"'+params.query.country+'"}',
+      success: function(response) {
+        if (response.aggregations) {
+          params.coders = response.aggregations.coders.buckets.map(function (obj) {
+            return obj.key;
           });
-          $('#txt-meta').text('ID:'+params.doc._id+'   Publication date: '+new Date(params.doc.publication_date).toLocaleDateString());
-          var introlength = 0;
-          if (params.doc.title) {
-            introlength += params.doc.title.split(' ').length;
-            $('#txt-title').text(params.doc.title);
-          }
-          if (params.doc.subtitle) {
-            introlength += params.doc.subtitle.split(' ').length;
-            $('#txt-subtitle').text(params.doc.subtitle);
-          }
-          if (params.doc.preteaser) {
-            introlength += params.doc.preteaser.split(' ').length;
-            $('#txt-intro').append(params.doc.preteaser);
-          }
-          if (params.doc.teaser) {
-            introlength += params.doc.teaser.split(' ').length;
-            $('#txt-intro').append(" "+params.doc.teaser);
-          }
-          if (params.doc.text) {
-            var length = introlength+params.doc.text.split(' ').length;
+          if (params.coders.includes(params.query.coderId)) {
+            // Get article to code
+            $.ajax({
+                type: "PUT",
+                url: params.baseUrl+"/coding",
+                contentType: "application/json",
+                data: JSON.stringify(params.query),
+                success: function(response) {
+                  params.doc = response;
+                  // prevent the same article from being coded twice due to
+                  // "near" realtime updating in ES
+                  params.query.ids.push(params.doc._id);
+                  // Loading survey json
+                  $.ajax({
+                      type: "PUT",
+                      url: params.baseUrl+"/survey",
+                      contentType: "application/json",
+                      data: JSON.stringify(params.query),
+                      success: function(response) {
+                            params.json = JSON.stringify(response);
+                            params.survey = new Survey.Model(params.json);
+                            if (params.doc.codes) {
+                              params.survey.data = params.doc.codes;
+                            }
+                            $("#surveyContainer").Survey({
+                                model:params.survey,
+                                css: params.css
+                            });
+                            $('#container').animate({ // Eye-candy
+                              opacity: 1
+                            }, 500);
+                      },
+                      error: function(){
+                        alert("Server error: Survey could not be loaded");
+                      }
+                  });
+                  // Setting article elements
+                  $('#txt-meta').text('ID:'+params.doc._id+'   Publication date: '+new Date(params.doc.publication_date).toLocaleDateString());
+                  var introlength = 0;
+                  if (params.doc.title) {
+                    introlength += params.doc.title.split(' ').length;
+                    $('#txt-title').text(params.doc.title);
+                  }
+                  if (params.doc.subtitle) {
+                    introlength += params.doc.subtitle.split(' ').length;
+                    $('#txt-subtitle').text(params.doc.subtitle);
+                  }
+                  if (params.doc.preteaser) {
+                    introlength += params.doc.preteaser.split(' ').length;
+                    $('#txt-intro').append(params.doc.preteaser);
+                  }
+                  if (params.doc.teaser) {
+                    introlength += params.doc.teaser.split(' ').length;
+                    $('#txt-intro').append(" "+params.doc.teaser);
+                  }
+                  if (params.doc.text) {
+                    var length = introlength+params.doc.text.split(' ').length;
+                  } else {
+                    var length = introlength;
+                  }
+                  // Cut off articles at maximum number of words
+                  if (length > params.maxLength) {
+                    if (introlength < params.maxLength) {
+                      var bodyLength = params.maxLength - introlength;
+                      var regex = "^(([\\s\\S]*?\\ ){" + bodyLength + "}[^.]*).*"; //Note the double backslash
+                      var reg = new RegExp(regex, "gm");
+                      $('#txt-body').html(params.doc.text.replace(reg, "$1."));
+                    }
+                  } else {
+                    $('#txt-body').html(params.doc.text);
+                  }
+                      /*Adding whitspaces at the start of every element because of highlighting quirks*/
+                  $("#txtwrap").html($("#txtwrap").html().replace(/>/gi, '> '));
+                },
+                error: function(){
+                  alert("Server error: Could not load article to code");
+                }
+            })
           } else {
-            var length = introlength;
+            alert("Error: Coder id not found, please provide an existing coder id");
           }
-          if (length > params.maxLength) {
-            if (introlength < params.maxLength) {
-              var bodyLength = params.maxLength - introlength;
-              var regex = "^(([\\s\\S]*?\\ ){" + bodyLength + "}[^.]*).*"; //Note the double backslash
-              var reg = new RegExp(regex, "gm");
-              $('#txt-body').html(params.doc.text.replace(reg, "$1."));
-            }
-          } else {
-            $('#txt-body').html(params.doc.text);
-          }
-              /*Adding whitspaces at the start of every element because of highlighting quirks*/
-          $("#txtwrap").html($("#txtwrap").html().replace(/>/gi, '> '));
-        },
-        error: function(){
-          alert("Server error: Could not load article to code");
         }
-    });
+      },
+      error: function(){
+        alert("Server error: could not retrieve coder list");
+      }
+  });
+
+// Keeping a cache of already coded article ids to allow ES some time to update
+// index and not keep serving the same article over and over again
   if (params.query.ids.length > 9) {
-    alert(params.query.ids);
     params.query.ids.shift();
-    alert(params.query.ids);
   }
 
 }
 
 $(document).ready(function() {
+// Getting the number of articles remaining to be coded
+// This is only done once, and at each setPage() the remaining number of articles
+// is decreased by 1 (see above)
   $.ajax({
       type: "PUT",
       url: params.baseUrl+"/codercount",
@@ -250,9 +282,7 @@ $(document).ready(function() {
       }
   });
 
-/*Putting JSON-formatted results into the corresponding MongoDB document,
-and checking for success*/
-
+// Submit result function
 $(document).on("click",".sv_complete_btn_custom", function() {
 /*Not setting marking colors or getting marked words at the moment*/
   // var topicColor = '5BC0DE'; /*Defining colors for input fields*/
@@ -268,6 +298,7 @@ $(document).on("click",".sv_complete_btn_custom", function() {
       opacity: 0
   }, 500, function() {
       params.survey.completeLastPage();
+      // Setting the data object to be sent to NodeJS/ES
       data = {};
       data.id = params.doc._id;
       data.codes = params.survey.data;

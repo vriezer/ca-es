@@ -214,7 +214,7 @@ router.route('/admin/codable')
 })
 
 // Get list of unique coders for country
-router.route('/admin/coders')
+router.route('/coders')
       .put(function(req,res){
         client.search(
           {"index": index,"type": "doc","body":
@@ -339,7 +339,9 @@ router.route('/codercount')
                 var coded = resp.count;
                 client.count(irQuery).then(function (resp) {
                   var irCoded = resp.count;
-                  result = {"total": coderTotal+irTotal, "coded": coded+irCoded, "remaining": coderTotal+irTotal-coded-irCoded}
+                  result = {"total": coderTotal+irTotal, "coded": coded+irCoded,
+                  "remaining": coderTotal+irTotal-coded-irCoded,
+                  "irRemaining": irTotal-irCoded}
                   res.json(result);
                 }, function (err) {
                     console.trace(err.message);
