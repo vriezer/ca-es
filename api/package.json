@@ -1,21 +1,22 @@
 {
-  "name": "ca",
+  "name": "ca-es",
   "version": "1.0.0",
-  "description": "",
-  "main": "app.js",
+  "description": "Content analysis coding interface for use with ElasticSearch and the uvacw/inca library",
+  "main": "server.js",
   "scripts": {
-    "test": "nodejs app.js"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
   },
   "repository": {
     "type": "git",
-    "url": "https://git.thijsdevries.net/edevries/ca.git"
+    "url": "https://git.thijsdevries.net/ca-es"
   },
   "author": "Erik de Vries",
   "license": "ISC",
   "dependencies": {
-    "body-parser": "^1.18.1",
+    "body-parser": "^1.18.2",
     "cors": "^2.8.4",
-    "express": "^4.15.4",
-    "mongoose": "^4.11.12"
+    "elasticsearch": "^14.0.0",
+    "express": "^4.16.2"
   }
 }

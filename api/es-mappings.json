@@ -1,0 +1,76 @@
+// Creating a new explicitly defined index with mapping (named inca)
+curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
+{
+    "settings" : {
+        "number_of_shards" : 5,
+        "number_of_replicas": 0
+    },
+    "mappings" : {
+        "doc": {
+            "properties" : {
+                "doctype" : { "type" : "keyword" },
+                "publication_date" : {"type":"date"},
+                "text":{"type":"text",
+                          "fields": {
+                            "length": {
+                              "type":     "token_count",
+                              "analyzer": "whitespace"
+                            }
+                          }},
+                "category":{"type":"text"},
+                "teaser":{"type":"text",
+                          "fields": {
+                            "length": {
+                              "type":     "token_count",
+                              "analyzer": "whitespace"
+                            }
+                          }},
+                "preteaser":{"type":"text",
+                          "fields": {
+                            "length": {
+                              "type":     "token_count",
+                              "analyzer": "whitespace"
+                            }
+                          }},
+                "title":{"type":"text",
+                          "fields": {
+                            "length": {
+                              "type":     "token_count",
+                              "analyzer": "whitespace"
+                            }
+                          }},
+                "subtitle":{"type":"text",
+                          "fields": {
+                            "length": {
+                              "type":     "token_count",
+                              "analyzer": "whitespace"
+                            }
+                          }},
+                "codableBy":{"type":"keyword"},
+                "codes":{"type":"object"},
+                "reliabilityCodes": {"type": "nested"},
+                "byline":{"type":"text"},
+                "misc":{"type":"object", "enabled":"false", "dynamic": "false"},
+                "country":{"type":"keyword"}
+            }
+        }
+    }
+}
+'
+// Mapping for survey
+curl -XPUT 'localhost:9200/surveys?pretty' -H 'Content-Type: application/json' -d'
+{
+    "settings" : {
+        "number_of_shards" : 1,
+        "number_of_replicas": 0
+    },
+    "mappings" : {
+        "doc": {
+  "properties" : {
+    "country": {"type": "keyword"},
+    "json": {"type": "text", "index": "false"}
+  }
+}
+}
+}
+'

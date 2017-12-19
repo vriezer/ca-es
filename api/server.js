@@ -8,59 +8,7 @@ var express    = require('express');        // call express
 var app        = express();                 // define our app using express
 var bodyParser = require('body-parser');
 var cors       = require('cors')
-// var jsonexport = require('jsonexport');     // For generating csv files
-// var JSONStream = require('JSONStream')
-
-// IR documents are no longer served randomly, creates overly complex process
-// for serving out documents
-// function getRandomIntInclusive(min, max) {
-//   min = Math.ceil(min);
-//   max = Math.floor(max);
-//   return Math.floor(Math.random() * (max - min + 1)) + min; // Max and min inclusive
-// }
-
-function cleanArticle(resp,update) { // Serve selected data to coders
-  var cleaned = resp.hits.hits[0]._source;
-  if (!update) {
-    delete cleaned.codes;
-  }
-  delete cleaned.codableBy;
-  delete cleaned.reliabilityCodes;
-  delete cleaned.misc;
-  cleaned._id = resp.hits.hits[0]._id;
-  return cleaned;
-}
-
-function selectForCoding(qty,country,minLength) { // Select articles for coding
-  var query = {"index": "inca","type": "doc","body":
-                  {"_source" : false,"size" : qty,"query" :
-                    {"function_score" : {"query":
-                      {
-                        "bool": {
-                          "must_not": {"exists": {"field": "codableBy"}},
-                          "filter": [{"term":{"country":country}}]
-                        }},
-                        "random_score": {},
-                        "boost_mode": "sum"
-                      } }
-                  }, "filterPath": [ "hits.hits._id"]
-  };
-  if (minLength) {
-    query.body.query.function_score.query.bool.filter.push(    {
-            "script" : {
-                "script" : {
-                    "source": "doc[\"text.length\"].value+doc[\"title.length\"].value+doc[\"subtitle.length\"].value+doc[\"teaser.length\"].value+doc[\"preteaser.length\"].value > "+minLength+"",
-                    "lang": "painless"
-                 }
-            }
-        });
-  }
-  return query;
-}
-//var staticint = 2; // Defines the static value against which to check randint
-//var maxint = 2; // Defines the maximum range of randint, from 1 to maxint inclusive
-// configure app to use bodyParser()
-// this will let us get the data from a POST
+var elasticsearch = require('elasticsearch');
 
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
@@ -86,13 +34,52 @@ app.use(function(req, res, next) {
 var port = process.env.PORT || 4000;        // set our port
 
 // Setting up the connection to ElasticSearch
-var elasticsearch = require('elasticsearch');
+var index = "maml"; // setting Elasticsearch index name
 var client = new elasticsearch.Client({
   host: 'localhost:9200'
-//  log: 'trace'
 });
 
 
+// Functions used in ROUTES
+// =============================================================================
+function cleanArticle(resp,update) { // Serve selected data to coders
+  var cleaned = resp.hits.hits[0]._source;
+  if (!update) {
+    delete cleaned.codes;
+  }
+  delete cleaned.codableBy;
+  delete cleaned.reliabilityCodes;
+  delete cleaned.misc;
+  cleaned._id = resp.hits.hits[0]._id;
+  return cleaned;
+}
+
+function selectForCoding(qty,country,minLength) { // Select articles for coding
+  var query = {"index": index,"type": "doc","body":
+                  {"_source" : false,"size" : qty,"query" :
+                    {"function_score" : {"query":
+                      {
+                        "bool": {
+                          "must_not": {"exists": {"field": "codableBy"}},
+                          "filter": [{"term":{"country":country}}]
+                        }},
+                        "random_score": {},
+                        "boost_mode": "sum"
+                      } }
+                  }, "filterPath": [ "hits.hits._id"]
+  };
+  if (minLength) {
+    query.body.query.function_score.query.bool.filter.push(    {
+            "script" : {
+                "script" : {
+                    "source": "doc[\"text.length\"].value+doc[\"title.length\"].value+doc[\"subtitle.length\"].value+doc[\"teaser.length\"].value+doc[\"preteaser.length\"].value > "+minLength+"",
+                    "lang": "painless"
+                 }
+            }
+        });
+  }
+  return query;
+}
 
 // ROUTES FOR OUR API
 // =============================================================================
@@ -106,7 +93,6 @@ router.use(function(req, res, next) {
 router.route('/admin/search')
       .put(function(req,res){
         client.search(req.body).then(function (resp) {
-            console.log(resp);
             res.json(resp);
         }, function (err) {
             console.trace(err.message);
@@ -118,7 +104,7 @@ router.route('/admin/search')
 router.route('/update')
       .put(function(req, res) {
         client.update({
-                 index: 'inca',
+                 index: index,
                  type: 'doc',
                  id: req.body.id,
                  body: {
@@ -146,7 +132,7 @@ router.route('/admin/codable')
     // Allowing updates for multiple coders in one go
     req.body.coderId.forEach(function(coderId) {
       client.updateByQuery({
-               index: 'inca',
+               index: index,
                type: 'doc',
                body: {
                  "script": {
@@ -179,7 +165,7 @@ router.route('/admin/codable')
              })
              .then(function (resp1) {
                  client.indices.refresh({
-                   "index": "inca"
+                   "index": index
                  }).then(function (resp2) {
                      res.json(resp1);
                  }, function (err2) {
@@ -187,7 +173,7 @@ router.route('/admin/codable')
                      res.json(err2)
                  });
              }, function (err1) {
-                 console.log(err1);
+                 console.trace(err1);
                  res.json(err1);
              });
           });
@@ -206,7 +192,7 @@ router.route('/admin/codable')
             bulk.refresh = "wait_for";
             // Constructing a bulk update to set codableBy for those documents
             resp.hits.hits.forEach(function(item) {
-              bulk.body.push({update: { _index: 'inca', _type: 'doc', _id: item._id } });
+              bulk.body.push({update: { _index: index, _type: 'doc', _id: item._id } });
               bulk.body.push({ doc: { codableBy: coderId}});
             });
                 client.bulk(bulk).then(function (out) {
@@ -231,7 +217,7 @@ router.route('/admin/codable')
 router.route('/admin/coders')
       .put(function(req,res){
         client.search(
-          {"index": "inca","type": "doc","body":
+          {"index": index,"type": "doc","body":
               {
                 "size": 0,
                 "query":
@@ -253,7 +239,7 @@ router.route('/admin/coders')
 router.route('/coding')
     .put(function(req, res) {
       var finished = { title: 'No more articles to code', preteaser:'',teaser:'',subtitle:'',text:'',_id:'' };
-      var coderQuery = {"index": "inca","type": "doc","body":
+      var coderQuery = {"index": index,"type": "doc","body":
       {"query":
       {"function_score" : {"query":
       {
@@ -330,17 +316,17 @@ router.route('/coding')
 // Get the number of coded/remaining articles per coder
 router.route('/codercount')
         .put(function(req, res) {
-          var countQuery = {"index": "inca","type": "doc","body": {"query":
+          var countQuery = {"index": index,"type": "doc","body": {"query":
                             {"bool": {"filter":[{"term":{"codableBy": req.body.coderId}},
                                       {"term":{"country":req.body.country}}]
                             } }
                           } }
-          var codedQuery = {"index": "inca","type": "doc","body": {"query":
+          var codedQuery = {"index": index,"type": "doc","body": {"query":
                             {"bool": {"filter": [{"term":{"country":req.body.country}},
                                       {"term": {"codes.coderId": req.body.coderId}}
                                       ] } }
                             } }
-          var irQuery = {"index": "inca","type": "doc","body": {"query":
+          var irQuery = {"index": index,"type": "doc","body": {"query":
           {"bool": {"filter": [
             {"nested": {"path": "reliabilityCodes","query": {"term": {"reliabilityCodes.coderId": req.body.coderId}}}}]}}
           }}
@@ -427,9 +413,28 @@ router.route('/survey')
 
 // REGISTER OUR ROUTES -------------------------------
 // all of our routes will be prefixed with /api
-app.use('/api_v2', router);
+app.use('/api', router);
 
 // START THE SERVER
 // =============================================================================
 app.listen(port);
 console.log('Magic happens on port ' + port);
+
+
+// UNUSED CODE
+// =============================================================================
+// var jsonexport = require('jsonexport');     // For generating csv files
+// var JSONStream = require('JSONStream')
+
+// IR documents are no longer served randomly, creates overly complex process
+// for serving out documents
+// function getRandomIntInclusive(min, max) {
+//   min = Math.ceil(min);
+//   max = Math.floor(max);
+//   return Math.floor(Math.random() * (max - min + 1)) + min; // Max and min inclusive
+// }
+
+//var staticint = 2; // Defines the static value against which to check randint
+//var maxint = 2; // Defines the maximum range of randint, from 1 to maxint inclusive
+// configure app to use bodyParser()
+// this will let us get the data from a POST
