@@ -35,3 +35,6 @@ exit 0
 # To restore backups, first write back the master backup, followed by the backup
 # containing the coded articles
 # To do so, only swap the --input and --output variables, and remove --searchBody
+
+# Use this command for a full-fleged backup of all data for a country
+#  elasticdump   --input=http://localhost:9200/maml   --output=/home/2917550/db_backup/no.master.esdump  --type=data   --headers='{"Content-Type": "application/json"}' --searchBody='{"query":{  "bool":{    "filter":[{      "term":{        "country":"no"        }      }]    }   } }'
