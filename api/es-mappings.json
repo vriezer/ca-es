@@ -74,3 +74,15 @@ curl -XPUT 'localhost:9200/surveys?pretty' -H 'Content-Type: application/json' -
 }
 }
 '
+
+curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
+{
+  "script": {
+    "source": "ctx._source.remove(\"codes\")",
+    "lang": "painless"
+  },
+  "query": {
+    "match_all": {}
+  }
+}
+'

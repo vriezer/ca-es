@@ -80,14 +80,18 @@
 }
 var params = {};
 params.query = QueryStringToJSON();
-
+params.query.length = Number(params.query.length);
+if (!params.query.country || !params.query.coderId|| !params.query.survey || !params.query.length) {
+  alert("Url parameters missing, coder interface will not work as expected!")
+}
 /*Note: ES is NOT realtime, thus realtime loading a new article does not work!*/
 /*Note: url will consist of the following: /?coderId=[]&country=[]&survey=[]&update=[true/false]*/
 var start;
 /*Setting up workspace variables like base url and country*/
 params.baseUrl = '/api';
 //params.minLength = 50; /*Setting the cutoff for article body length, default: 50*/
-params.maxLength = 150; // Set to -1 for no maximum cutoff
+// Maximum length default: 150 words
+// Minimum length default: 50 words
 params.query.ids=[42]; // Creating empty array for buffer of coded ids
 
 params.css = {
@@ -227,9 +231,9 @@ function setPage() {
                     var length = introlength;
                   }
                   // Cut off articles at maximum number of words
-                  if (length > params.maxLength) {
-                    if (introlength < params.maxLength) {
-                      var bodyLength = params.maxLength - introlength;
+                  if (length > params.query.length) {
+                    if (introlength < params.query.length) {
+                      var bodyLength = params.query.length - introlength;
                       var regex = "^(([\\s\\S]*?\\ ){" + bodyLength + "}[^.]*).*"; //Note the double backslash
                       var reg = new RegExp(regex, "gm");
                       $('#txt-body').html(params.doc.text.replace(reg, "$1."));
