@@ -11,9 +11,9 @@ do
   fi
   elasticdump   --input=http://localhost:9200/maml   --output=$BASE/${c}/$DOW.esdump  --type=data   --headers='{"Content-Type": "application/json"}' --searchBody='{"query":{  "bool":{    "filter":[{      "term":{        "country":"'${c}'"        }      },      {"bool":{        "should": [{          "exists": {            "field": "codes"            }          },         {"nested": {             "path": "reliabilityCodes",             "query": {                 "bool": {                     "filter": [                          {                             "exists": {                                 "field": "reliabilityCodes"                             }                         }                     ]                 }             }          }          }          ]        }      }      ]    }   } }' &&
 
-rsync -e 'ssh -p 2200' -avzp $BASE/${c}/$DOW.esdump xbian@84.210.4.235:/media/home/db_backup/${c} &
-tr '\n' ',\n' < $BASE/${c}/$DOW.esdump > $DATA/${c}-coded.json &
-sed -i '1s/^/[\n/; $ s/.$//; $s/$/\n]/'  $DATA/${c}-coded.json &
+rsync -e 'ssh -p 2200' -avzp $BASE/${c}/$DOW.esdump xbian@84.210.4.235:/media/home/db_backup/${c} &&
+tr '\n' ',\n' < $BASE/${c}/$DOW.esdump > $DATA/${c}-coded.json &&
+sed -i '1s/^/[\n/; $ s/.$//; $s/$/\n]/'  $DATA/${c}-coded.json &&
 jsonexport $DATA/${c}-coded.json > $DATA/${c}-coded.csv
 done
 sudo systemctl start nginx
