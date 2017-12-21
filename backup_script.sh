@@ -3,7 +3,7 @@ export LC_ALL=en_US.utf8
 DOW=$(date +%a)
 BASE=/home/2917550/db_backup
 DATA=/var/www/ca-es/admin/data
-#sudo systemctl stop nginx &&
+sudo systemctl stop nginx &&
 for c in be da nl no uk;
 do
   if [ -f $BASE/${c}/$DOW.esdump ]; then
@@ -11,12 +11,12 @@ do
   fi
   elasticdump   --input=http://localhost:9200/maml   --output=$BASE/${c}/$DOW.esdump  --type=data   --headers='{"Content-Type": "application/json"}' --searchBody='{"query":{  "bool":{    "filter":[{      "term":{        "country":"'${c}'"        }      },      {"bool":{        "should": [{          "exists": {            "field": "codes"            }          },         {"nested": {             "path": "reliabilityCodes",             "query": {                 "bool": {                     "filter": [                          {                             "exists": {                                 "field": "reliabilityCodes"                             }                         }                     ]                 }             }          }          }          ]        }      }      ]    }   } }' &&
 
-#sudo systemctl start nginx &&
-#rsync -e 'ssh -p 2200' -avzp /home/2917550/db_backup/$1/$DOW.esdump xbian@84.210.4.235:/media/home/db_backup/no &&
+rsync -e 'ssh -p 2200' -avzp $BASE/${c}/$DOW.esdump xbian@84.210.4.235:/media/home/db_backup/${c} &&
 tr '\n' ',\n' < $BASE/${c}/$DOW.esdump > $DATA/${c}-coded.json &&
 sed -i '1s/^/[\n/; $ s/.$//; $s/$/\n]/'  $DATA/${c}-coded.json &&
 jsonexport $DATA/${c}-coded.json > $DATA/${c}-coded.csv
 done
+sudo systemctl start nginx
 exit 0
 
 # Change the following to get elasticdump to work with ES 6.x
