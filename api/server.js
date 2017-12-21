@@ -90,12 +90,18 @@ router.use(function(req, res, next) {
     next(); // make sure we go to the next routes and don't stop here
 });
 // Meta route to conduct custom searches
-router.route('/admin/search')
+router.route('/admin/article')
       .put(function(req,res){
-        client.search(req.body).then(function (resp) {
-            res.json(resp);
+        client.get({
+          index: index,
+          type: 'doc',
+          id: req.body._id
+        }).then(function (resp) {
+            var response = resp._source;
+            response._id = resp._id;
+            res.json(response);
         }, function (err) {
-            console.trace(err.message);
+            console.trace(err);
             res.json(err)
         });
       });
