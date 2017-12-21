@@ -81,7 +81,7 @@
 var params = {};
 params.query = QueryStringToJSON();
 params.query.length = Number(params.query.length);
-alert(JSON.stringify(params.query));
+
 if (!params.query.country || !params.query.survey || !params.query.length || !params.query._id) {
   alert("Url parameters missing, coder interface will not work as expected!")
 }
