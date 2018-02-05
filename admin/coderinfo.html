@@ -21,7 +21,7 @@
     }
     var params = {};
     params.query = QueryStringToJSON();
-    params.baseUrl = '/api';
+    params.baseUrl = 'https://linux01.uis.no/api';
     params.css = {
     "footer": "panel-footer-stock",
       "panel": {
@@ -64,99 +64,122 @@
           Cookies.set('themeName', $(this).attr('data-theme'));
        });
     });
+
+// Various ajax calls
+params.ajax = {};
+params.ajax.survey = $.ajax({
+              type: "PUT",
+              url: params.baseUrl+"/survey",
+              contentType: "application/json",
+              data: '{"survey":"coderUpdate", "country": "coderUpdate"}',
+              success: function(response) {
+                    params.json = response;
+              },
+                  error: function(){
+                    alert("Server error: Survey could not be loaded");
+                  }
+              });
+
+params.ajax.coders = $.ajax({
+                  type: "PUT",
+                  url: params.baseUrl+"/coders",
+                  contentType: "application/json",
+                  data: '{"country":"'+params.query.country+'"}',
+                  success: function(response) {
+                    if (response.aggregations) {
+                      params.coders = response.aggregations.coders.buckets.map(function (obj) {
+                        return obj.key;
+                      });
+                      params.coders.sort();
+                    }
+    },
+    error: function(){
+    alert("Server error: List of coders could not be retrieved");
+    }
+    });
+
+params.ajax.codercount = function(query) { return $.ajax({
+                  type: "PUT",
+                  url: params.baseUrl+"/codercount",
+                  contentType: "application/json",
+                  data: JSON.stringify(query),
+                  async: false,
+                  error: function(){
+                    alert("Server error: Could not determine the number of remaining articles to code ");
+                  }
+              });
+            }
+
+params.ajax.submit = function(result) { return $.ajax({
+                              type: "PUT",
+                              url: params.baseUrl+"/admin/codable",
+                              contentType: "application/json",
+                              data: JSON.stringify(result),
+                              success: function(response) {
+                                  if (response.timed_out === false || response.errors === false) {
+                                    if (result.delete === true) {
+                                      location.reload();
+                                    } else {
+                                    setPage();
+                                    }
+                                  } else {
+                                    alert("Server error");
+                                  }
+                              },
+                              error: function(){
+                                alert("Network error");
+                              }
+                          });
+                        }
+params.ajax.vars = function() { return $.ajax({
+                  type: "PUT",
+                  url: params.baseUrl+"/vars",
+                  contentType: "application/json",
+                  error: function(){
+                    alert("Server error: Could not retrieve list of coded variables ");
+                  }
+              });
+            }
     function setPage() {
       $('#coderinfo').empty();
       Survey.Survey.cssType = "bootstrap";
       Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
-            $.ajax({
-                type: "PUT",
-                url: params.baseUrl+"/survey",
-                contentType: "application/json",
-                data: '{"survey":"coderUpdate", "country": "coderUpdate"}',
-                success: function(response) {
-                      params.json = response;
-                      $.ajax({
-                          type: "PUT",
-                          url: params.baseUrl+"/coders",
-                          contentType: "application/json",
-                          data: '{"country":"'+params.query.country+'"}',
-                          success: function(response) {
-                            if (response.aggregations) {
-                              params.coders = response.aggregations.coders.buckets.map(function (obj) {
-                                return obj.key;
-                              });
-                              params.coders.sort();
-                            }
-                            params.json.pages[0].elements[0].choices=params.coders
-                            params.survey = new Survey.Model(params.json);
-                            $("#surveyContainer").Survey({
-                                model:params.survey,
-                                css: params.css
-                            });
-                            params.survey.onComplete.add(function (result) {
-                                  if (result.data["coderId-Comment"]) {
-                                    result.data.coderId[result.data.coderId.length-1] = result.data["coderId-Comment"];
-                                  }
-                                  var codes = result.data;
-                                  codes.country = params.query.country;
-                                  $.ajax({
-                                      type: "PUT",
-                                      url: params.baseUrl+"/admin/codable",
-                                      contentType: "application/json",
-                                      data: JSON.stringify(codes),
-                                      success: function(response) {
-                                          if (response.timed_out === false || response.errors === false) {
-                                            if (codes.delete === true) {
-                                              location.reload();
-                                            } else {
-                                            setPage();
-                                            }
-                                          } else {
-                                            alert("Server error");
-                                          }
-                                      },
-                                      error: function(){
-                                        alert("Network error");
-                                      }
-                                  });
-                                  setPage();
-                                });
-                            $.each(params.coders, function(i, option) {
-                              params.query.coderId = option;
-                              $.ajax({
-                                  type: "PUT",
-                                  url: params.baseUrl+"/codercount",
-                                  contentType: "application/json",
-                                  async: false,
-                                  data: JSON.stringify(params.query),
-                                  success: function(response) {
-                                    if (params.query.coderId != "999") {
-                                      var coderstats = '<p>Coder '+params.query.coderId+':<br>'+response.coded+'/'+response.total+' documents coded. '+response.remaining+' ('+response.irRemaining+') remaining.</p>';
-                                      $("#coderinfo").append(coderstats);
-                                    } else {
-                                      var coderstats = '<p>Coder '+params.query.coderId+':<br>'+response.total/2+' documents assigned as intercoder reliability documents</p>';
-                                      $("#coderinfo").append(coderstats);
-                                    }
+      params.ajax.coders.then(function(){
+        $.each(params.coders, function(i, option) {
+          params.query.coderId = option;
+          params.ajax.codercount(params.query).then(function(response) {
+            if (option != "999") {
+              var coderstats = '<p>Coder '+option+':<br>'+response.coded+'/'+response.total+' documents coded. '+response.remaining+' ('+response.irRemaining+') remaining.</p>';
+              $("#coderinfo").append(coderstats);
+            } else {
+              var coderstats = '<p>Coder '+option+':<br>'+response.total/2+' documents assigned as intercoder reliability documents</p>';
+              $("#coderinfo").append(coderstats);
+            }
+          });
+        })
 
-                                  },
-                                  error: function(){
-                                    alert("Server error: Could not determine the number of remaining articles to code ");
-                                  }
-                              });
-                            })
-                },
-                error: function(){
-                  alert("Server error: Survey could not be loaded");
-                }
+        params.json.pages[0].elements[0].choices=params.coders
+        params.survey = new Survey.Model(params.json);
+        $("#surveyContainer").Survey({
+            model:params.survey,
+            css: params.css
+        });
+        params.survey.onComplete.add(function (result) {
+              if (result.data["coderId-Comment"]) {
+                result.data.coderId[result.data.coderId.length-1] = result.data["coderId-Comment"];
+              }
+              codes = result.data;
+              codes.country = params.query.country;
+              params.ajax.submit(codes).done();
             });
-          },
-          error: function(){
-            alert("Server error: List of coders could not be retrieved");
-          }
-      });
+
+      })
+
     }
     $(document).ready(function() {
-      setPage();
+      params.ajax.survey.then(function(){
+        setPage();
+      })
     });
 
   </script>

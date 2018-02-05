@@ -42,45 +42,94 @@ var client = new elasticsearch.Client({
 
 // Functions used in ROUTES
 // =============================================================================
-function cleanArticle(resp,update) { // Serve selected data to coders
+function cleanArticle(resp) { // Serve selected data to coders
   var cleaned = resp.hits.hits[0]._source;
-  if (!update) {
-    delete cleaned.codes;
-  }
   delete cleaned.codableBy;
   delete cleaned.reliabilityCodes;
   delete cleaned.misc;
   cleaned._id = resp.hits.hits[0]._id;
+  if (cleaned.computerCodes) {
+    cleaned.codes = cleaned.computerCodes
+  }
   return cleaned;
 }
 
-function selectForCoding(qty,country,minLength) { // Select articles for coding
+function selectForCoding(req) { // Select articles for coding
   var query = {"index": index,"type": "doc","body":
-                  {"_source" : false,"size" : qty,"query" :
+                  {"_source" : false,"size" : req.body.qty,"query" :
                     {"function_score" : {"query":
                       {
                         "bool": {
                           "must_not": {"exists": {"field": "codableBy"}},
-                          "filter": [{"term":{"country":country}}]
+                          "filter": [{"term":{"country":req.body.country}}]
                         }},
                         "random_score": {},
                         "boost_mode": "sum"
                       } }
                   }, "filterPath": [ "hits.hits._id"]
   };
-  if (minLength) {
+  if (req.body.minLength) { // Only select articles that have at least x words in them
     query.body.query.function_score.query.bool.filter.push(    {
             "script" : {
                 "script" : {
-                    "source": "doc[\"text.length\"].value+doc[\"title.length\"].value+doc[\"subtitle.length\"].value+doc[\"teaser.length\"].value+doc[\"preteaser.length\"].value > "+minLength+"",
+                    "source": "doc[\"text.length\"].value+doc[\"title.length\"].value+doc[\"subtitle.length\"].value+doc[\"teaser.length\"].value+doc[\"preteaser.length\"].value > "+req.body.minLength+"",
                     "lang": "painless"
                  }
             }
         });
+  } // If type of coding is not regular (but recoding or validation),
+  //only select articles that match specific variables or values.
+  if (req.body.codingType != '0' && req.body.varName) {
+    if (req.body.varVal) {
+      var term = {};
+      term[req.body.varName] = req.body.varVal
+      query.body.query.function_score.query.bool.filter.push(
+        {"term": term}
+      );
+    } else {
+      query.body.query.function_score.query.bool.filter.push(
+        {"exists": {"field": req.body.varName}}
+      );
+    }
   }
   return query;
 }
 
+function deleteQuery (country,id) {
+  var query = {
+         "index": index,
+         "type": 'doc',
+         "body": {
+           "script": {
+             "source": "ctx._source.remove(\"codableBy\")"
+           },
+           "query": {
+             "bool": {
+               "must_not": [{"exists": {"field": "codes"}},
+               {"nested": {
+                  "path": "reliabilityCodes",
+                  "query": {
+                      "bool": {
+                          "must": [ // Must is inverted by must_not above
+                              { // So checking that reliabilityCodes does NOT exist
+                                  "exists": {
+                                      "field": "reliabilityCodes"
+                                  }
+                              }
+                          ]
+                      }
+                  }
+              }
+            }
+             ],
+               "filter": [{"term":{"country":country}},
+                  {"term": {"codableBy": id}}]
+             }
+           }
+        }
+      }
+      return query
+    }
 // ROUTES FOR OUR API
 // =============================================================================
 var router = express.Router();
@@ -106,7 +155,37 @@ router.route('/admin/article')
         });
       });
 
-// Update codings
+// Get lists of human- and computer-coded variables
+router.route('/admin/codervars')
+      .get(function(req,res){
+        client.indices.getMapping({
+          index: index
+        }).then(resp => {
+            resp = Object.keys(resp[index].mappings.doc.properties.codes.properties)
+            .map(function(e) {return 'codes.' + e})
+            resp.forEach(function(name,i){
+              resp[i] = {"name": name}
+            });
+            res.json(resp)
+          })
+          .catch(err => res.json({"error": err.toString()}))
+      });
+router.route('/admin/computervars')
+      .get(function(req,res){
+        client.indices.getMapping({
+          index: index
+        }).then(resp => {
+            resp = Object.keys(resp[index].mappings.doc.properties.computerCodes.properties)
+            .map(function(e) {return 'computerCodes.' + e})
+            resp.forEach(function(name,i){
+              resp[i] = {"name": name}
+            });
+            res.json(resp)
+          })
+          .catch(err => res.json({"error": err.toString()}))
+      });
+
+// Update codings one article at a time
 router.route('/update')
       .put(function(req, res) {
         client.update({
@@ -122,122 +201,129 @@ router.route('/update')
                    }
                  }
                })
-            .then(function (resp) {
-                res.json(resp);
-            }, function (err) {
-                console.trace(err);
-                res.json(err);
-            });
+            .then(resp => res.json(resp))
+            .catch(err => res.json({"error": err.toString()}))
       });
 
 
 // Putting/deleting articles in/from coder queue
 router.route('/admin/codable')
+
 .put(function(req,res){
-  if (req.body.delete === true) {
+  if (req.body.delete === true) { // Removing uncoded articles from coder queue
+    // Does not work when recoding existing articles
     // Allowing updates for multiple coders in one go
     req.body.coderId.forEach(function(coderId) {
-      client.updateByQuery({
-               index: index,
-               type: 'doc',
-               body: {
-                 "script": {
-                   "source": "ctx._source.remove(\"codableBy\")"
-                 },
-                 "query": {
-                   "bool": {
-                     "must_not": [{"exists": {"field": "codes"}},
-                     {"nested": {
-                        "path": "reliabilityCodes",
-                        "query": {
-                            "bool": {
-                                "must": [ // Must is inverted by must_not above
-                                    { // So checking that reliabilityCodes does NOT exist
-                                        "exists": {
-                                            "field": "reliabilityCodes"
-                                        }
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                  }
-                   ],
-                     "filter": [{"term":{"country":req.body.country}},
-                        {"term": {"codableBy": coderId}}]
-                   }
-                 }
-              }
-             })
-             .then(function (resp1) {
-                 client.indices.refresh({
-                   "index": index
-                 }).then(function (resp2) {
-                     res.json(resp1);
-                 }, function (err2) {
-                     console.trace(err2.message);
-                     res.json(err2)
-                 });
-             }, function (err1) {
-                 console.trace(err1);
-                 res.json(err1);
-             });
-          });
-  } else {
-    if (req.body.minLength) {
-      selectQuery = selectForCoding(req.body.qty,req.body.country,req.body.minLength);
-    } else {
-      selectQuery = selectForCoding(req.body.qty,req.body.country);
-    }
-    // Getting a randomized selection of document _id's
-    req.body.coderId.forEach(function(coderId) {
-      client.search(selectQuery).then(function (resp) {
-          if (resp.hits) {
-            var bulk = {};
-            bulk.body = [];
-            bulk.refresh = "wait_for";
-            // Constructing a bulk update to set codableBy for those documents
-            resp.hits.hits.forEach(function(item) {
-              bulk.body.push({update: { _index: index, _type: 'doc', _id: item._id } });
-              bulk.body.push({ doc: { codableBy: coderId}});
-            });
-                client.bulk(bulk).then(function (out) {
-                    res.json(out);
-                }, function (err1) {
-                    console.trace(err1.message);
-                    res.json(err1)
-                });
-          } else {
-            res.json('{"message": "No more articles to be selected for coder '+coderId+'"}');
+      client.updateByQuery(deleteQuery(req.body.country, coderId))
+            .then(resp => {
+              client.indices.refresh({
+                "index": index
+              })
+              res.json(resp);
+            })
+            .catch(err => res.json({"error": err.toString()}))
+           });
+    // Removing existing codableBy and codes.coderId markings when recoding articles
+  } else if (req.body.codingType === '1') {
+      var query = {"index": index,"type": "doc", "refresh": true, "body":
+      {
+        "script": {
+          "source": "ctx._source.codes.remove(\"coderId\"); ctx._source.remove(\"codableBy\")",
+          "lang": "painless"
+        },
+        "query": {
+          "bool": {
+            "must_not": {"exists": {"field": "computerCodes"}},
+            "filter": {}
           }
-
-      }, function (err) {
-          console.trace(err.message);
-          res.json(err)
-      });
-    });
-  }
+        }
+      }
+    }
+      if (req.body.varVal) {
+        var term = {};
+        term[req.body.varName] = req.body.varVal
+        query.body.query.bool.filter = {"term" : term};
+    } else {
+      query.body.query.bool.filter = {"exists" : { "field" : req.body.varName }}
+    }
+    // This step could be skipped by using a selectQuery with qty=10000, and
+    // then updating codableBy and codes.coderId through the bulk update
+    client.updateByQuery(query)
+    .then(resp => {
+      req.body.qty = resp.updated; // Getting the total number of articles that needs to be recoded
+    })
+    .then(qty => {
+      //Dividing the total number of articles by the number of coders, rounding up
+      qtyCoder = Math.ceil(req.body.qty/req.body.coderId.length)
+      var selectQuery = selectForCoding(req);
+      var ids = [];
+      var bulk = {};
+      bulk.body = [];
+      bulk.refresh = "wait_for";
+      client.search(selectQuery)
+      .then(resp => {
+            resp.hits.hits.forEach(function(item) {
+              ids.push(item._id);
+            });
+          // Creating the bulk body
+          req.body.coderId.forEach(function(coder, i){
+            var idslice = ids.slice(qtyCoder*i,qtyCoder*i+qtyCoder)
+            idslice.forEach(function(id){
+              bulk.body.push({update: { _index: index, _type: 'doc', _id: id } });
+              bulk.body.push({ doc: { codableBy: coder}});
+            })
+          })
+          return bulk
+        })
+      .then(bulk => client.bulk(bulk))
+      .then(resp => res.json(resp))
+      .catch(err => res.json({"error": err.toString()}))
+    })
+    .catch(err => res.json({"error": err.toString()}))
+} else {
+  req.body.qty = Math.ceil(req.body.qty*req.body.coderId.length);
+  qtyCoder = Math.ceil(req.body.qty/req.body.coderId.length)
+  var selectQuery = selectForCoding(req);
+  var ids = [];
+  var bulk = {};
+  bulk.body = [];
+  bulk.refresh = "wait_for";
+  client.search(selectQuery)
+  .then(resp => {
+        resp.hits.hits.forEach(function(item) {
+          ids.push(item._id);
+        });
+      req.body.coderId.forEach(function(coder, i){
+        var idslice = ids.slice(qtyCoder*i,qtyCoder*i+qtyCoder)
+        idslice.forEach(function(id){
+          bulk.body.push({update: { _index: index, _type: 'doc', _id: id } });
+          bulk.body.push({ doc: { codableBy: coder}});
+        })
+      })
+      return bulk
+    })
+  .then(bulk => client.bulk(bulk))
+  .then(resp => res.json(resp))
+  .catch(err => res.json({"error": err.toString()}))
+}
 })
 
 // Get list of unique coders for country
 router.route('/coders')
-      .put(function(req,res){
-        client.search(
-          {"index": index,"type": "doc","body":
-              {
-                "size": 0,
-                "query":
-                {"bool": {"filter":[{"term":{"country":req.body.country}}]}},
-                "aggs": {"coders": {"terms": { "field": "codableBy", "size": 500}}}
-            }, "filterPath": [ "aggregations.coders.buckets.key"]
-          }
-        ).then(function (resp) {
-            res.json(resp);
-        }, function (err) {
-            console.trace(err.message);
-            res.json(err)
-        });
-      });
+  .put(function(req,res){
+    client.search(
+      {"index": index,"type": "doc","body":
+          {
+            "size": 0,
+            "query":
+            {"bool": {"filter":[{"term":{"country":req.body.country}}]}},
+            "aggs": {"coders": {"terms": { "field": "codableBy", "size": 500}}}
+        }, "filterPath": [ "aggregations.coders.buckets.key"]
+      }
+    )
+    .then(resp => res.json(resp))
+    .catch(err => res.json({"error": err.toString()}))
+  });
 
 
 // Get a document to code, based on coderId and country
@@ -266,57 +352,25 @@ router.route('/coding')
 }};
       // Using a count to determine if there are any intercoder reliability
       // documents left, to avoid executing multiple queries
-      client.count(coderQuery).then(function (resp) {
+      client.count(coderQuery)
+      .then(resp => {
         var ir = resp.count;
         // Setting size to limit actual queries to 1 doc
         coderQuery.body.size = 1;
+        // Checking wheter an intercoder reliability document should be served
         if (ir === 0) {
           coderQuery.body.query.function_score.query.bool.filter[0].term.codableBy = req.body.coderId;
-          client.search(coderQuery).then(function (resp) {
-              if (resp.hits.total > 0) {
-                res.json(cleanArticle(resp))
-              } else {
-                res.json(finished);
-              }
-          }, function (err) {
-              console.trace(err.message);
-              res.json(err)
-          })
         }
-        // Proto-code for updating existing codes, currently not used
-        //else if (req.body.update) {
-        //   coderQuery.body.query.function_score.query.bool.filter[0].term.codableBy = req.body.coderId;
-        //   coderQuery.body.query.function_score.query.bool.filter[2] = coderQuery.body.query.function_score.query.bool.must_not[1];
-        //   coderQuery.body.query.function_score.query.bool.must_not.pop();
-        //   client.search(coderQuery).then(function (resp) {
-        //       if (resp.hits.total > 0) {
-        //         res.json(cleanArticle(resp,req.body.update))
-        //       } else {
-        //         res.json(finished);
-        //       }
-        //   }, function (err) {
-        //       console.trace(err.message);
-        //       res.json(err)
-        //   })
-        // }
-
-        else {
-          // If IR docs remain, serve these first
-          client.search(coderQuery).then(function (resp) {
-              if (resp.hits.total > 0) {
-                res.json(cleanArticle(resp))
-              } else {
-                res.json(finished);
-              }
-          }, function (err) {
-              console.trace(err.message);
-              res.json(err)
-          })
-        }
-      }, function (err) {
-          console.trace(err.message);
-          res.json(err);
-      });
+      })
+      .then(resp => client.search(coderQuery))
+      .then(resp => {
+            if (resp.hits.total > 0) {
+              res.json(cleanArticle(resp))
+            } else {
+              res.json(finished);
+            }
+        })
+      .catch(err => res.json({"error": err.toString()}))
   })
 
 // Get the number of coded/remaining articles per coder
@@ -336,36 +390,28 @@ router.route('/codercount')
           {"bool": {"filter": [
             {"nested": {"path": "reliabilityCodes","query": {"term": {"reliabilityCodes.coderId": req.body.coderId}}}}]}}
           }}
-          client.count(countQuery).then(function (resp) {
-            var coderTotal = resp.count;
+          var coderTotal = 0;
+          var irTotal = 0;
+          var coded = 0;
+          var irCoded = 0;
+          client.count(countQuery)
+          .then(resp => {
+            coderTotal = resp.count;
             countQuery.body.query.bool.filter[0].term.codableBy = "999";
-            client.count(countQuery).then(function (resp) {
-              var irTotal = resp.count;
-              client.count(codedQuery).then(function (resp) {
-                var coded = resp.count;
-                client.count(irQuery).then(function (resp) {
-                  var irCoded = resp.count;
-                  result = {"total": coderTotal+irTotal, "coded": coded+irCoded,
+          })
+          .then(resp => client.count(countQuery))
+          .then(resp =>  {irTotal = resp.count;})
+          .then(resp => client.count(codedQuery))
+          .then(resp =>  {coded = resp.count;})
+          .then(resp => client.count(irQuery))
+          .then(resp => {
+                  irCoded = resp.count;
+                  var result = {"total": coderTotal+irTotal, "coded": coded+irCoded,
                   "remaining": coderTotal+irTotal-coded-irCoded,
                   "irRemaining": irTotal-irCoded}
                   res.json(result);
-                }, function (err) {
-                    console.trace(err.message);
-                    res.json(err);
-                });
-              }, function (err) {
-                  console.trace(err.message);
-                  res.json(err);
-              });
-
-            }, function (err) {
-                console.trace(err.message);
-                res.json(err);
-            });
-          }, function (err) {
-              console.trace(err.message);
-              res.json(err);
-          });
+          })
+          .catch(err => res.json({"error": err.toString()}))
       })
 
 // Get list of survey JSONs
@@ -375,49 +421,40 @@ router.route('/surveys')
                     {"_source" : false,"from" : 0, "size" : 1000,"query" :
                       {"bool": {"filter": [{"term":{"country": req.body.country}}]}}
               },"filterPath": [ "hits.hits._id"]
-    }).then(function (resp) {
-      res.json(resp)
-    }, function (err) {
-        console.trace(err.message);
-        res.json(err)
-    });
+    })
+    .then(resp =>  res.json(resp))
+    .catch(err => res.json({"error": err.toString()}))
   })
 
 // CRUD operations for surveys
 router.route('/survey')
 // PUT is only used for retrieving an existing survey
 .put(function(req, res) {
-  client.get({index: 'surveys',type: 'doc',id: req.body.survey
-  }).then(function (resp) {
+  client.get({index: 'surveys',type: 'doc',id: req.body.survey})
+  .then(resp => {
       parsed = JSON.parse(resp._source.json);
       res.json(parsed);
-  }, function (err) {
-      console.trace(err.message);
-      res.json(err)
   })
+  .catch(err => res.json({"error": err.toString()}))
 })
-  .post(function(req, res) {
+
+.post(function(req, res) {
     // Stringifying JSON for easy storage
     req.body.json = JSON.stringify(req.body.json);
     client.index({index: 'surveys',type: 'doc',id: req.body.survey,body:
                   {"country": req.body.country,"json": req.body.json}
-    }).then(function (resp) {
-        res.json(resp);
-    }, function (err) {
-        console.trace(err.message);
-        res.json(err)
-    });
+    })
+    .then(resp => res.json(resp))
+    .catch(err => res.json({"error": err.toString()}))
   })
+
 // Obviously, deletes a survey
-  .delete(function(req, res) {
+.delete(function(req, res) {
     client.delete({index: 'surveys',type: 'doc',id: req.body.survey
-  }).then(function (resp) {
-        res.json(resp);
-    }, function (err) {
-        console.trace(err.message);
-        res.json(err)
-    });
-    });
+  })
+  .then(resp => res.json(resp))
+  .catch(err => res.json({"error": err.toString()}))
+});
 
 // REGISTER OUR ROUTES -------------------------------
 // all of our routes will be prefixed with /api

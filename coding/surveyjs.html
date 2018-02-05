@@ -64,12 +64,8 @@
 }
   </style>
   <script type="text/javascript" charset="utf-8">
-  function sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
   function QueryStringToJSON() {
     var pairs = location.search.slice(1).split('&');
-
     var result = {};
     pairs.forEach(function(pair) {
         pair = pair.split('=');
@@ -88,7 +84,7 @@ if (!params.query.country || !params.query.coderId|| !params.query.survey || !pa
 /*Note: url will consist of the following: /?coderId=[]&country=[]&survey=[]&update=[true/false]*/
 var start;
 /*Setting up workspace variables like base url and country*/
-params.baseUrl = '/api';
+params.baseUrl = 'https://linux01.uis.no/api';
 //params.minLength = 50; /*Setting the cutoff for article body length, default: 50*/
 // Maximum length default: 150 words
 // Minimum length default: 50 words

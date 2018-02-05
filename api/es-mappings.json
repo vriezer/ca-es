@@ -78,11 +78,28 @@ curl -XPUT 'localhost:9200/surveys?pretty' -H 'Content-Type: application/json' -
 curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
-    "source": "ctx._source.remove(\"codes\")",
+    "source": "ctx._source.remove(\"codableBy\"); ctx._source.remove(\"codes\"); ctx._source.remove(\"reliabilityCodes\")",
     "lang": "painless"
   },
   "query": {
     "match_all": {}
+  }
+}
+'
+
+
+curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
+{
+  "script": {
+    "source": "ctx._source.codes.remove(\"coderId\"); ctx._source.remove(\"codableBy\")",
+    "lang": "painless"
+  },
+  "query": {
+    "bool": {
+      "filter": {
+        "term": {"codes.majorTopic": "6"}
+      }
+    }
   }
 }
 '
