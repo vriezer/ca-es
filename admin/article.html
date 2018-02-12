@@ -193,7 +193,7 @@ function setPage() {
                       }
                   });
                   // Setting article elements
-                  $('#txt-meta').text('ID:'+params.doc._id+'   Publication date: '+new Date(params.doc.publication_date).toLocaleDateString());
+                  $('#txt-meta').text('ID: '+params.doc._id+'   Publication date: '+new Date(params.doc.publication_date).toLocaleDateString());
                   var introlength = 0;
                   if (params.doc.title) {
                     introlength += params.doc.title.split(' ').length;

@@ -4,20 +4,25 @@
     text-align: center;
 }
 
-.color-picker div {
-    width: 23px;
-    height: 23px;
-    border: 1px solid #111;
-    border-radius: 12px;
-    margin: 5px 8px;
-    display: inline-block;
-    cursor: pointer;
-}
-
 .color-picker div:hover {
     border: 1px solid #444;
 }
 
 .color-picker div.selected {
     box-shadow: #666 0 0 4px 2px;
+}
+
+.colortext {
+    color: white;
+    text-shadow: 0px 0px 3px #000000;
+}
+.color-picker div {
+    height: 23px;
+    border: 1px solid #111;
+    border-radius: 12px;
+    margin: 5px 8px;
+    display: inline-block;
+    cursor: pointer;
+    padding-left: 10px;
+    padding-right: 10px;
 }

@@ -151,8 +151,58 @@ var editorOptions = {
  showOptions: true
 };
 // pass the editorOptions into the constructor. It is an optional parameter.
-var survey = new SurveyEditor.SurveyEditor("surveyEditorContainer", editorOptions);
 
+//add a property to the base question class and as result to all questions
+Survey.JsonObject.metaData.addProperty("checkbox", {
+        name: "marking:itemvalues"});
+
+var survey = new SurveyEditor.SurveyEditor("surveyEditorContainer", editorOptions);
+//Add all countries question into toolbox
+survey.toolbox.addItem({
+    name: "textMarking",
+    isCopied: false,
+    iconName: "icon-checkbox",
+    title: "Text marking",
+    json: {
+      "type": "checkbox",
+      "name": "question1",
+      "title": "Did you mark all required variables in the text?",
+      "isRequired": true,
+      "choices": [
+      "Yes"
+      ],
+      "marking": [
+      {
+       "type": "itemvalue",
+       "value": "#D9534F",
+       "text": "red"
+      },
+      {
+       "type": "itemvalue",
+       "value": "#5CB85C",
+       "text": "green"
+      },
+      {
+       "type": "itemvalue",
+       "value": "#5BC0DE",
+       "text": "blue"
+      }
+     ]
+    }
+    });
+    // Set fixed question name for word marking
+    survey.onQuestionAdded.add(function (sender, options) {
+        var q = options.question;
+        if (q.marking) {
+          q.name = "mark";
+        }
+    });
+//    Hide name on html questions
+    survey.onCanShowProperty.add(function(sender, options){
+     if(options.obj.marking) {
+        options.canShow = options.property.name != "name";
+       }
+     });
 //Setting this callback will make visible the "Save" button
 survey.saveSurveyFunc = function() {
     //save the survey JSON
