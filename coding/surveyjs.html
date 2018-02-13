@@ -204,7 +204,7 @@ function setPage() {
                       var regex = "^(([\\s\\S]*?\\ ){0," + bodyLength + "}[\\s\\S]*?[.!?])\\s+?" //Note the double backslash
                       //var regex = "^(([\\s\\S]*?\\ ){" + bodyLength + "}[^.]*).*";
                       var reg = new RegExp(regex, "gm");
-                      $('#txt-body').html(reg.exec(params.doc.text+". ")[1]);
+                      $('#txt-body').html(reg.exec(params.doc.text+" . ")[1]);
                     }
                   } else {
                     $('#txt-body').html(params.doc.text);
