@@ -201,9 +201,10 @@ function setPage() {
                   if (length > params.query.length) {
                     if (introlength < params.query.length) {
                       var bodyLength = params.query.length - introlength;
-                      var regex = "^(([\\s\\S]*?\\ ){" + bodyLength + "}[^.]*).*"; //Note the double backslash
+                      var regex = "^(([\\s\\S]*?\\ ){" + bodyLength + "}[\\s\\S]*?[.!?])\\s+?" //Note the double backslash
+                      //var regex = "^(([\\s\\S]*?\\ ){" + bodyLength + "}[^.]*).*";
                       var reg = new RegExp(regex, "gm");
-                      $('#txt-body').html(params.doc.text.replace(reg, "$1."));
+                      $('#txt-body').html(reg.exec(params.doc.text)[1]);
                     }
                   } else {
                     $('#txt-body').html(params.doc.text);
