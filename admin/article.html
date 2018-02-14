@@ -9,7 +9,6 @@
   <script src="/js/js.cookie.js"></script>
   <script src="/js/bootstrap.js"></script>
   <link href="/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-Xqcy5ttufkC3rBa8EdiAyA1VgOGrmel2Y+wxm4K3kI3fcjTWlDWrlnxyD6hOi3PF" crossorigin="anonymous">
-
   <style>
   /*Styling a flex wrapper around the elements*/
   #container {
@@ -47,73 +46,32 @@
 }
   </style>
   <script type="text/javascript" charset="utf-8">
-  function sleep(ms) {
-    return new Promise(resolve => setTimeout(resolve, ms));
-  }
   function QueryStringToJSON() {
     var pairs = location.search.slice(1).split('&');
-
     var result = {};
     pairs.forEach(function(pair) {
         pair = pair.split('=');
         result[pair[0]] = decodeURIComponent(pair[1] || '');
     });
-
     return result;
 }
 var params = {};
 params.query = QueryStringToJSON();
 params.query.length = Number(params.query.length);
-
-if (!params.query.country || !params.query.survey || !params.query.length || !params.query._id) {
-  alert("Url parameters missing, coder interface will not work as expected!")
-}
-/*Note: ES is NOT realtime, thus realtime loading a new article does not work!*/
-/*Note: url will consist of the following: /?coderId=[]&country=[]&survey=[]&update=[true/false]*/
-var start;
 /*Setting up workspace variables like base url and country*/
 params.baseUrl = 'https://linux01.uis.no/api';
 //params.minLength = 50; /*Setting the cutoff for article body length, default: 50*/
 // Maximum length default: 150 words
 // Minimum length default: 50 words
 params.query.ids=[42]; // Creating empty array for buffer of coded ids
-
-params.css = {
-"footer": "panel-footer-stock",
-  "panel": {
-    "title": "",
-    "container": "hiddenpanel"
-  }
-};
-
 // Eye-candy
-var themes = {
-   "cerulean": "//bootswatch.com/3/cerulean/bootstrap.min.css",
-   "cosmo": "//bootswatch.com/3/cosmo/bootstrap.min.css",
-   "cyborg": "//bootswatch.com/3/cyborg/bootstrap.min.css",
-   "darkly": "//bootswatch.com/3/darkly/bootstrap.min.css",
-   "flatly": "//bootswatch.com/3/flatly/bootstrap.min.css",
-   "journal": "//bootswatch.com/3/journal/bootstrap.min.css",
-   "lumen": "//bootswatch.com/3/lumen/bootstrap.min.css",
-   "paper": "//bootswatch.com/3/paper/bootstrap.min.css",
-   "readable": "//bootswatch.com/3/readable/bootstrap.min.css",
-   "sandstone": "//bootswatch.com/3/sandstone/bootstrap.min.css",
-   "simplex": "//bootswatch.com/3/simplex/bootstrap.min.css",
-   "slate": "//bootswatch.com/3/slate/bootstrap.min.css",
-   "solar": "//bootswatch.com/3/solar/bootstrap.min.css",
-   "spacelab": "//bootswatch.com/3/spacelab/bootstrap.min.css",
-   "superhero": "//bootswatch.com/3/superhero/bootstrap.min.css",
-   "united": "//bootswatch.com/3/united/bootstrap.min.css",
-   "yeti": "//bootswatch.com/3/yeti/bootstrap.min.css"
-}
+var themes = {"cerulean": "//bootswatch.com/3/cerulean/bootstrap.min.css","cosmo": "//bootswatch.com/3/cosmo/bootstrap.min.css","cyborg": "//bootswatch.com/3/cyborg/bootstrap.min.css","darkly": "//bootswatch.com/3/darkly/bootstrap.min.css","flatly": "//bootswatch.com/3/flatly/bootstrap.min.css","journal": "//bootswatch.com/3/journal/bootstrap.min.css","lumen": "//bootswatch.com/3/lumen/bootstrap.min.css","paper": "//bootswatch.com/3/paper/bootstrap.min.css","readable":"//bootswatch.com/3/readable/bootstrap.min.css","sandstone": "//bootswatch.com/3/sandstone/bootstrap.min.css","simplex":"//bootswatch.com/3/simplex/bootstrap.min.css","slate": "//bootswatch.com/3/slate/bootstrap.min.css","spacelab": "//bootswatch.com/3/spacelab/bootstrap.min.css","superhero":"//bootswatch.com/3/superhero/bootstrap.min.css","united": "//bootswatch.com/3/united/bootstrap.min.css","yeti":"//bootswatch.com/3/yeti/bootstrap.min.css"}
 
 // Setting cookie for eye-candy
 if(Cookies.get('themeName') != null) {
     themeName = Cookies.get('themeName');
-
 } else {
   themeName = 'superhero'
-
 }
 $(function() {
    var themesheet = $('<link href="' + themes[themeName] + '" rel="stylesheet" />');
@@ -125,56 +83,73 @@ $(function() {
    });
 });
 
+// Submit results function
+params.submit = function (result) {
+  var end = new Date();
+  $('#container').animate({ // Eye-candy
+      opacity: 0
+  }, 100, function() {
+      data = {};
+      data.id = params.doc._id;
+      data.codes = params.survey.data;
+      data.codes.coderId = params.query.coderId;
+      data.codes.timeSpent = (end.getTime() - params.start)/ 1000 | 0;
+      data.codes.timeCoded = end.toISOString();
+      if (params.marks) {
+        delete data.codes.mark
+        params.marks.forEach(function (item) {
+          var marks = $('.'+item.value.slice(1)).map(function(){
+            return $(this).text();
+            }).get().join('|');
+          if (marks.length != 0) {
+            data.codes['marking_'+item.text] = marks;
+          }
+        });
+      }
+      $.ajax({
+          type: "PUT",
+          url: params.baseUrl+"/update",
+          contentType: "application/json",
+          data: JSON.stringify(data),
+          success: function(response) {
+              if (response.result === "updated") {
+                setPage();
+              } else {
+                alert("Server error: Document could not be updated");
+              }
+          },
+          error: function(){
+            alert("Server error: Document could not be updated");
+          }
+      });
+  });
+}
 
 // Setting up the page
 function setPage() {
-  params.start = (new Date()).getTime(); /* Getting start time of coding process*/
-  $('#txt-count').empty(); // Clearing all elements
-  $('#txt-meta').empty();
-  $('#txt-title').empty();
-  $('#txt-subtitle').empty();
-  $('#txt-intro').empty();
-  $('#txt-body').empty();
-  // Setting remaining articles to code
-  /*Setting up the surveyJS instance*/
-  Survey.Survey.cssType = "bootstrap";
-  Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
-// Get coder list and check coderId against list
-            // Get article to code
-            $.ajax({
-                type: "PUT",
-                url: params.baseUrl+"/admin/article",
-                contentType: "application/json",
-                data: JSON.stringify(params.query),
-                success: function(response) {
-                  params.doc = response;
-                  // prevent the same article from being coded twice due to
-                  // "near" realtime updating in ES
-                  params.query.ids.push(params.doc._id);
-                  // Loading survey json
-                  $.ajax({
-                      type: "PUT",
-                      url: params.baseUrl+"/survey",
-                      contentType: "application/json",
-                      data: JSON.stringify(params.query),
-                      success: function(response) {
-                            params.json = JSON.stringify(response);
-                            params.survey = new Survey.Model(params.json);
-                            if (params.doc.codes) {
-                              params.survey.data = params.doc.codes;
-                            }
-                            $("#surveyContainer").Survey({
-                                model:params.survey,
-                                css: params.css
-                            });
-                            $('#container').animate({ // Eye-candy
-                              opacity: 1
-                            }, 500);
-                      },
-                      error: function(){
-                        alert("Server error: Survey could not be loaded");
-                      }
-                  });
+  if (!params.query.country || !params.query._id || !params.query.length) {
+    alert("Url parameters missing, coder interface will not work!")
+  } else {
+    $('#txt-count').empty(); // Clearing all elements
+    $('#txt-meta').empty();
+    $('#txt-title').empty();
+    $('#txt-subtitle').empty();
+    $('#txt-intro').empty();
+    $('#txt-body').empty();
+    // Setting remaining articles to code
+    /*Setting up the surveyJS instance*/
+    Survey.Survey.cssType = "bootstrap";
+    Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
+  // Get coder list and check coderId against list
+          $.ajax({
+              type: "PUT",
+              url: params.baseUrl+"/admin/article",
+              contentType: "application/json",
+              data: JSON.stringify(params.query),
+              async: false,
+              success: function(response) {
+                params.doc = response;
+                // Setting article content
                   // Setting article elements
                   $('#txt-meta').text('ID: '+params.doc._id+'   Publication date: '+new Date(params.doc.publication_date).toLocaleDateString());
                   var introlength = 0;
@@ -203,112 +178,107 @@ function setPage() {
                   if (length > params.query.length) {
                     if (introlength < params.query.length) {
                       var bodyLength = params.query.length - introlength;
-                      var regex = "^(([\\s\\S]*?\\ ){" + bodyLength + "}[^.]*).*"; //Note the double backslash
+                      var regex = "^(([\\s\\S]*?\\ ){0," + bodyLength + "}[\\s\\S]*?[.!?])\\s+?" //Note the double backslash
+                      //var regex = "^(([\\s\\S]*?\\ ){" + bodyLength + "}[^.]*).*";
                       var reg = new RegExp(regex, "gm");
-                      $('#txt-body').html(params.doc.text.replace(reg, "$1."));
+                      $('#txt-body').html(reg.exec(params.doc.text+" . ")[1]);
                     }
                   } else {
                     $('#txt-body').html(params.doc.text);
                   }
                       /*Adding whitspaces at the start of every element because of highlighting quirks*/
                   $("#txtwrap").html($("#txtwrap").html().replace(/>/gi, '> '));
-                },
-                error: function(){
-                  alert("Server error: Could not load article to code");
-                }
-            });
+                  // Keeping a cache of already coded article ids to allow ES some time to update
+                  // index and not keep serving the same article over and over again
+                    if (params.query.ids.length > 9) {
+                      params.query.ids.shift();
+                    }
+                  Survey.defaultBootstrapMaterialCss.navigationButton = "btn btn-success";
+                  Survey.Survey.cssType = "bootstrapmaterial";
+                  params.survey = new Survey.Model(params.json);
+                  if (params.survey.getQuestionByName("mark") != null) {
+                    params.marks = params.survey.getQuestionByName("mark").marking
+                  }
+                  params.survey.onComplete.add(params.submit);
+                  $("#surveyContainer").Survey({
+                      model:params.survey,
+                      css: params.css
+                  });
+                  if (params.doc.codes) {
+                    params.survey.data = params.doc.codes;
+                  }
+                  /*Setting up ColorPicker and TextHighlighter elements
+                  To highlight words at start of element, or after <br>
+                  begin selecting a little bit more to the left, so that the cursor is regular
+                  instead of text-select*/
+                  if (params.marks) {
+                    //(function () {
+                        $( ".color-picker" ).empty();
+                        params.colors = new ColorPicker(document.querySelector('.color-picker'),params.marks);
+                        if (params.hltr) {
+                          params.hltr.destroy();
+                        }
+                        params.hltr = new TextHighlighter(document.getElementById('txtwrap'));
 
-}
+                        params.colors.onColorChange(function (color) {
+                            params.hltr.setColor(color);
+                        });
+
+                    //})();
+                  }
+                  $('#container').animate({ // Eye-candy
+                    opacity: 1
+                  }, 100);
+                  params.start = (new Date()).getTime(); /* Getting start time of coding process*/
+              },
+              error: function(){
+                alert("Server error: Could not load article to code");
+              }
+          })
+    }
+
+  }
 
 $(document).ready(function() {
 // Getting the number of articles remaining to be coded
 // This is only done once, and at each setPage() the remaining number of articles
 // is decreased by 1 (see above)
-            setPage();
-
-
-// Submit result function
-$(document).on("click",".sv_complete_btn_custom", function() {
-/*Not setting marking colors or getting marked words at the moment*/
-  // var topicColor = '5BC0DE'; /*Defining colors for input fields*/
-  // var sentimentPosColor = '5CB85C';
-  // var sentimentNegColor = 'D9534F';
-  // var topicText = $('.'+topicColor).map(function(){
-  //   return $(this).text();
-  //   }).get().join('|');
-  end = new Date();
-
-  if (params.survey.completeLastPage() == true ) {
-    $('#container').animate({ // Eye-candy
-      opacity: 0
-  }, 500, function() {
-      params.survey.completeLastPage();
-      // Setting the data object to be sent to NodeJS/ES
-      data = {};
-      data.id = params.doc._id;
-      data.codes = params.survey.data;
-      data.codes.timeSpent = (end.getTime() - params.start)/ 1000 | 0;
-      data.codes.timeCoded = end.toISOString();
-      //alert(JSON.stringify(data));
-      $.ajax({
-          type: "PUT",
-          url: params.baseUrl+"/update",
-          contentType: "application/json",
-          data: JSON.stringify(data),
-          success: function(response) {
-              if (response.result === "updated") {
-                setPage();
-              } else {
-                alert("Server error: Document could not be updated");
-              }
-          },
-          error: function(){
-            alert("Server error: Document could not be updated");
-          }
-      });
-  });
-
-
-
-  }
-
-})
-
+$.ajax({
+    type: "PUT",
+    url: params.baseUrl+"/survey",
+    contentType: "application/json",
+    data: JSON.stringify(params.query),
+    success: function(response) {
+          params.json = JSON.stringify(response);
+          setPage();
+    },
+    error: function(){
+      alert("Server error: Survey could not be loaded");
+    }
+});
+  Survey.JsonObject.metaData.addProperty("checkbox", {
+          name: "marking:itemvalues"});
 /*Preventing triple-click selection of paragraphs in article text
 (because it messes up the text marking)*/
-  // var txtwrap = document.getElementById('txtwrap');
-  // txtwrap.addEventListener('mousedown', function(e){
-  //     if (e.detail > 2){
-  //         e.preventDefault();
-  //     }
-  // });
+  var txtwrap = document.getElementById('txtwrap');
+  txtwrap.addEventListener('mousedown', function(e){
+      if (e.detail > 2){
+          e.preventDefault();
+      }
+  });
 
 
 /* Remove existing highlights on single-click
 After removal normalize all highlightable elements to remove empty text nodes*/
-  // $("#txtwrap").on("click", ".highlighted", function() {
-  // 	$(this).contents().unwrap();
-  //   document.getElementById("txt-title").normalize()
-  //   document.getElementById("txt-subtitle").normalize()
-  //   document.getElementById("txt-intro").normalize()
-  //   document.getElementById("txt-body").normalize()
-  // });
+  $("#txtwrap").on("click", ".highlighted", function() {
+  	$(this).contents().unwrap();
+    document.getElementById("txt-title").normalize()
+    document.getElementById("txt-subtitle").normalize()
+    document.getElementById("txt-intro").normalize()
+    document.getElementById("txt-body").normalize()
+  });
 
-  /*Setting up ColorPicker and TextHighlighter elements
-  To highlight words at start of element, or after <br>
-  begin selecting a little bit more to the left, so that the cursor is regular
-  instead of text-select*/
-  // (function () {
-  //     $( ".color-picker" ).empty();
-  //     var colors = new ColorPicker(document.querySelector('.color-picker'));
-  //
-  //     var hltr = new TextHighlighter(document.getElementById('txtwrap'));
-  //
-  //     colors.onColorChange(function (color) {
-  //         hltr.setColor(color);
-  //     });
-  //
-  // })();
+
       });
   </script>
 </head>
@@ -328,7 +298,6 @@ After removal normalize all highlightable elements to remove empty text nodes*/
         <li><a data-theme="sandstone" class="theme-link">Sandstone</a></li>
         <li><a data-theme="simplex" class="theme-link">Simplex</a></li>
         <li><a data-theme="slate" class="theme-link">Slate</a></li>
-        <li><a data-theme="solar" class="theme-link">Solar</a></li>
         <li><a data-theme="spacelab" class="theme-link">Spacelab</a></li>
         <li><a data-theme="superhero" class="theme-link">Superhero</a></li>
         <li><a data-theme="united" class="theme-link">United</a></li>
