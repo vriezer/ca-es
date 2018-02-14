@@ -21,7 +21,7 @@
     width: 560px;
   }
   /*Flexing the textbox*/
-  #txtwrap {
+  #articlewrap {
       flex-grow: 1;
       flex-basis: 100px;
       margin: 0 20px;
@@ -30,37 +30,20 @@
   body {
     color: white;
   }
-  label, .radio label, .checkbox label, .help-block {
-      font-size: 14px;
-  }
   /*Setting text metadata size and margins*/
   #txt-meta {
     font-size: 12px;
     margin-top: 12px;
     margin-bottom: -10px;
 }
-  /*This styling is used for input fields that are updated via JS*/
-  .hiddenpanel {
-      width: 0 !important;
-      height: 0 !important;
-      overflow: hidden;
-      position: absolute;
-  }
-  /*Removing the stock complete button to replace it with our own*/
-.panel-footer-stock {
-  display: none;
-}
-/*Putting alerts in a fixed position, because of hidden input fields*/
-.alert-danger {
-    position: fixed;
-    top: 10px;
-    left: 230px;
-    text-align: center;
-    padding: 10px;
-    width: 310px;
-}
 .color-picker {
     z-index: 99;
+}
+.sv_bootstrap_css .sv_qstn {
+    padding: 0;
+}
+.card-header {
+    display: none;
 }
   </style>
   <script type="text/javascript" charset="utf-8">
