@@ -22,7 +22,7 @@ function transform(msg) {
     "authors" : data.Authors,
     "paragraph" : data.Paragraph
   };
-  msg.data.country = "da"; // Setting the required country variable
+  msg.data.country = "dk"; // Setting the required country variable
   msg.ns = "doc"; // Setting namespace to _type "doc" for ES
   delete data; // Cleaning up temporary data variable
   return msg
