@@ -118,6 +118,7 @@ params.submit = function (result) {
       }
       var codes = result.data
       codes.country = params.query.country;
+      alert(JSON.stringify(codes))
       $.ajax({
               type: "PUT",
               url: params.baseUrl+"/admin/codable",
@@ -131,7 +132,7 @@ params.submit = function (result) {
                     setPage();
                     }
                   } else {
-                    alert("Server error");
+                    alert(JSON.stringify(response));
                   }
               },
               error: function(){

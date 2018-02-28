@@ -50,7 +50,7 @@ curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
                 "codes":{"type":"object"},
                 "reliabilityCodes": {"type": "nested"},
                 "byline":{"type":"text"},
-                "misc":{"type":"object", "enabled":"false", "dynamic": "false"},
+                "misc":{"type":"object"},
                 "country":{"type":"keyword"}
             }
         }
@@ -100,6 +100,37 @@ curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: appl
         "term": {"codes.majorTopic": "6"}
       }
     }
+  }
+}
+'
+
+
+
+curl -XPUT 'localhost:9200/my_index?pretty' -H 'Content-Type: application/json' -d'
+{
+  "mappings": {
+    "_doc": {
+      "properties": {
+        "name": {
+          "properties": {
+            "first": {
+              "type": "text"
+            }
+          }
+        },
+        "user_id": {
+          "type": "keyword"
+        }
+      }
+    }
+  }
+}
+'
+curl -XPUT 'localhost:9200/maml/_mapping/doc?pretty' -H 'Content-Type: application/json' -d'
+{
+  "properties": {
+
+"misc":{"type":"object", "enabled":"true", "dynamic": "false"}
   }
 }
 '

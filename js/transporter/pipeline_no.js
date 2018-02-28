@@ -19,4 +19,4 @@ var sink = elasticsearch({
   // "parent_id": "elastic_parent" // defaults to "elastic_parent" parent identifier for Elasticsearch
 })
 // Set "test" to actual collection to be copied to ES
-t.Source("source", source, "/^no$/").Transform(goja({"filename":"transform.js"})).Save("sink", sink)
+t.Source("source", source, "/^no$/").Transform(goja({"filename":"transform_no.js"})).Save("sink", sink)

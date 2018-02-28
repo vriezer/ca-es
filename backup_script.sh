@@ -4,7 +4,7 @@ DOW=$(date +%a)
 BASE=/home/2917550/db_backup
 DATA=/var/www/ca-es/admin/data
 sudo systemctl stop nginx &&
-for c in be da nl no uk;
+for c in be dk nl no gb; # Country codes based on ISO3166-1 (but used in lowercase)
 do
   if [ -f $BASE/${c}/$DOW.esdump ]; then
     rm $BASE/${c}/$DOW.esdump
