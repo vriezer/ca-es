@@ -9,7 +9,7 @@ function transform(msg) {
   msg.data.text = data.BodyText;
   msg.data.category = data.Section.Id +"|"+data.Section.Name;
   msg.data.teaser = data.Lead;
-  msg.data.preteaser = data.preteaser;
+  msg.data.preteaser = null;
   msg.data.title = data.Heading;
   msg.data.subtitle = data.SubHeading ;
   msg.data.byline = data.Authors[0]; // Setting only the first author as byline, others (when present) can be found in the misc object
