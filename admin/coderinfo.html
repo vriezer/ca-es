@@ -118,6 +118,9 @@ params.submit = function (result) {
       }
       var codes = result.data
       codes.country = params.query.country;
+      if (codes.varNameComp) {
+        codes.varName = codes.varNameComp;
+      }
       alert(JSON.stringify(codes))
       $.ajax({
               type: "PUT",

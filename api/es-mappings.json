@@ -51,7 +51,17 @@ curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
                 "reliabilityCodes": {"type": "nested"},
                 "byline":{"type":"text"},
                 "misc":{"type":"object"},
-                "country":{"type":"keyword"}
+                "country":{"type":"keyword"},
+                "tokens":{
+                  "properties":{
+                    "token_ids" :{"type": "text", "index": false},
+                    "lemmas" :{"type": "text", "index": false},
+                    "upos_tags" :{"type": "text", "index": false},
+                    "head_token_ids" :{"type": "text", "index": false},
+                    "dep_rel" :{"type": "text", "index": false},
+                    "exists" :{"type": "boolean"}
+                  }
+                }
             }
         }
     }
@@ -78,7 +88,7 @@ curl -XPUT 'localhost:9200/surveys?pretty' -H 'Content-Type: application/json' -
 curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
-    "source": "ctx._source.remove(\"codableBy\"); ctx._source.remove(\"codes\"); ctx._source.remove(\"reliabilityCodes\")",
+    "source": "ctx._source.remove(\"codableBy\"); ctx._source.remove(\"codes\"); ctx._source.remove(\"reliabilityCodes\"); ctx._source.remove(\"computerCodes\")",
     "lang": "painless"
   },
   "query": {
@@ -129,8 +139,19 @@ curl -XPUT 'localhost:9200/my_index?pretty' -H 'Content-Type: application/json' 
 curl -XPUT 'localhost:9200/maml/_mapping/doc?pretty' -H 'Content-Type: application/json' -d'
 {
   "properties": {
-
-"misc":{"type":"object", "enabled":"true", "dynamic": "false"}
+    "tokens":{
+      "properties":{
+        "token_ids" :{"type": "text", "index": false},
+        "lemmas" :{"type": "text", "index": false},
+        "upos_tags" :{"type": "text", "index": false},
+        "head_token_ids" :{"type": "text", "index": false},
+        "dep_rel" :{"type": "text", "index": false},
+        "exists" :{"type": "boolean"}
+      }
+    }
   }
 }
 '
+
+curl -XPOST 'localhost:9200/_tasks/UzQMVh7bSzSteLCzZ2mTxA:4236608/_cancel?pretty'
+curl -XPOST 'localhost:9200/_tasks/_cancel?nodes=UzQMVh7bSzSteLCzZ2mTxA&actions=*byquery&pretty'
