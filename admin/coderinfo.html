@@ -121,6 +121,9 @@ params.submit = function (result) {
       if (codes.varNameComp) {
         codes.varName = codes.varNameComp;
       }
+      if codes.minLengthComp) {
+        codes.minLength = codes.minLengthComp
+      }
       alert(JSON.stringify(codes))
       $.ajax({
               type: "PUT",
