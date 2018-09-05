@@ -1,9 +1,33 @@
+// Analyzer testing
+curl -X POST "localhost:9200/_analyze?pretty" -H 'Content-Type: application/json' -d'
+{
+  "tokenizer": "standard",
+  "char_filter": ["html_strip"],
+  "text":      "«Feiret valgseier med kjøttkaker» <br />var tittelen på en sak i VG Nett denne uka. Det var ingen ringere enn vår egen gjenvalgte statsminister Erna Solberg (H) som feiret valgseieren på denne trauste, norske, down-to-earth-måten. Hennes egen kulturminister Linda Hofstad Helleland hadde kanskje blitt enda mer begeistret på norske verdiers vegne om det hadde stått «feiret valgseier med brunost og vafler», men i alle fall: VG valgte seg kjøttkaker. <br /> <br />Og ikke bare det: Erna feiret med å lage kjøttkakene sine selv, sto det i VG-saken, som var illustrert med stort bilde av en statsminister som stillferdig tusler mellom hyllene på Coop på Bislett, bærende på en handlekurv. Hun var på utkikk etter ingredienser som «kjøttdeig, muskat-krydder, løk og helmelk, brokkoli og gulrøtter», opplyste VG, og oppskriften på kjøttkaker hadde hun fra sin egen oldemor. Og kjøttkakene skulle hun lage selv! erklærte statsministeren. Nå skulle det bli ordentlig familiemiddag i statsministerboligen for første gang på mange uker, etter en lang valgkamp med ferdigmat og bagetter. <br /> <br />«Denne saken handler om: Stortingsvalget 2017», sto det for sikkerhets skyld over saken på VG. Og etter kjøttkakepratet om muskat og brokkoli og oppskrifter og slikt sto det ganske riktig noen linjer om hva som blir statsministerens utfordringer i de kommende borgerlige forhandlingene om landets nye regjering. <br /> <br />Hva skulle vel leserne gjort uten oss i den fjerde statsmakt? Da ville ikke folk fått vite om Ernas kjøttkakefeiring eller noen ting. Og er det noe man trenger i et åpent demokrati, så er det viktige fakta om hva våre politikere foretar seg, slik at velgerne kan ta informerte beslutninger. Her kan jeg dessuten skryte av at også Dagsavisen har bedrevet politisk kjøttkake-journalistikk i valgkampen. For en uke siden, som en del av et portrett, brakte vi et nært og varmt mini-intervju med Jonas Gahr Støre der vi gikk grundig inn i problemstillingen. <br /> <br />Intervjuet ble gjort etter at Støre hadde besøkt noen kokkeelever på en videregående skole i Moss. Akkurat da drev de tilfeldigvis på med å lage kjøttkaker, og statsministerkandidat Støre tittet interessert ned i grytene. Han fikk smake på brunsausen, som selvsagt var laget fra bunnen av, og det var da vi fikk vårt store journalistiske scoop: Jonas Gahr Støre innrømmet at han lager kjøttkakesaus FRA POSE! <br /> <br />Og det verste av alt, han var ikke flau over det engang! «Om du lager de kjøttkakene fra bunnen av og lar dem koke i den posesausen, så blir det bra, det», sa Støre ubekymret. <br /> <br />Her syns jeg VG bør følge opp. Bruker Erna også posesaus fra Toro eller Knorr til kjøttkakene? Og om hun ikke gjør det, betyr det at Jonas faktisk er mer folkelig enn Erna? Selv om han har penger, kan snakke fransk og har vært i utlandet? Norge wants to know!"
+}
+'
+
+// Adding firewall rules for specific ips
+sudo firewall-cmd --permanent --zone=public --add-rich-rule='
+  rule family="ipv4"
+  source address="152.94.26.78/32"
+  port protocol="tcp" port="9300" accept'
+
 // Creating a new explicitly defined index with mapping (named inca)
 curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
 {
     "settings" : {
         "number_of_shards" : 5,
-        "number_of_replicas": 0
+        "number_of_replicas": 0,
+        "analysis": {
+          "analyzer": {
+            "standard_nolowercase": {
+              "type":      "custom",
+              "tokenizer": "standard",
+              "char_filter": ["html_strip"]
+            }
+          }
+        }
     },
     "mappings" : {
         "doc": {
@@ -11,6 +35,7 @@ curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
                 "doctype" : { "type" : "keyword" },
                 "publication_date" : {"type":"date"},
                 "text":{"type":"text",
+                        "analyzer": "standard_nolowercase",
                           "fields": {
                             "length": {
                               "type":     "token_count",
@@ -19,6 +44,7 @@ curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
                           }},
                 "category":{"type":"text"},
                 "teaser":{"type":"text",
+                        "analyzer": "standard_nolowercase",
                           "fields": {
                             "length": {
                               "type":     "token_count",
@@ -26,6 +52,7 @@ curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
                             }
                           }},
                 "preteaser":{"type":"text",
+                        "analyzer": "standard_nolowercase",
                           "fields": {
                             "length": {
                               "type":     "token_count",
@@ -33,6 +60,7 @@ curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
                             }
                           }},
                 "title":{"type":"text",
+                        "analyzer": "standard_nolowercase",
                           "fields": {
                             "length": {
                               "type":     "token_count",
@@ -40,6 +68,7 @@ curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
                             }
                           }},
                 "subtitle":{"type":"text",
+                        "analyzer": "standard_nolowercase",
                           "fields": {
                             "length": {
                               "type":     "token_count",
@@ -85,6 +114,100 @@ curl -XPUT 'localhost:9200/surveys?pretty' -H 'Content-Type: application/json' -
 }
 '
 
+// Creating actor db mapping
+curl -XPUT 'localhost:9200/actors?pretty' -H 'Content-Type: application/json' -d'
+{
+    "settings" : {
+        "number_of_shards" : 2,
+        "number_of_replicas": 0,
+        "analysis": {
+          "analyzer": {
+            "standard_nolowercase": {
+              "type":      "custom",
+              "tokenizer": "standard",
+              "char_filter": ["html_strip"]
+            }
+          }
+        }
+    },
+    "mappings" : {
+        "doc": {
+            "properties" : {
+                "function" : {"type":"keyword"},
+                "partyId" : {"type":"keyword"},
+                "actorId" : {"type":"keyword"},
+                "ministryId" : {"type":"keyword"},
+                "country" : {"type":"keyword"},
+                "firstName": {"type": "text",
+                              "analyzer": "standard_nolowercase"},
+                "lastName": {"type": "text",
+                              "analyzer": "standard_nolowercase"},
+                "middleNames": {"type": "text",
+                              "analyzer": "standard_nolowercase"},
+                "ministerName": {"type": "text",
+                              "analyzer": "standard_nolowercase"},
+                "startDate": {"type":"date"},
+                "endDate": {"type":"date"},
+                "ministerSearch": {"type": "text",
+                              "analyzer": "standard_nolowercase"},
+                "partyNameEn" : {"type": "text",
+                              "analyzer": "standard_nolowercase"},
+                "partyFamilyId" : {"type":"keyword"},
+                "partyFamilyShort" : {"type":"keyword"},
+                "partyFamilyName" :  {"type":"keyword"},
+                "partyCmpId":  {"type":"keyword"},
+                "partyName" :  {"type": "text",
+                              "analyzer": "standard_nolowercase"},
+                "partyNameShort":  {"type": "text",
+                              "analyzer": "standard_nolowercase"},
+                "partyNameSearch" :  {"type": "text",
+                              "analyzer": "standard_nolowercase"},
+                "partyNameSearchShort" :  {"type": "text",
+                              "analyzer": "standard_nolowercase"},
+                "searchAnd" :  {"type": "text",
+                              "analyzer": "standard_nolowercase"},
+                "searchAndNot" :  {"type": "text",
+                              "analyzer": "standard_nolowercase"}
+            }
+        }
+    }
+}
+'
+
+
+
+
+
+
+
+
+
+
+// Creating custom analyzer without lowercasing
+
+curl -X PUT "localhost:9200/my_index" -H 'Content-Type: application/json' -d'
+{
+  "settings": {
+    "analysis": {
+      "analyzer": {
+        "standard_nolowercase": {
+          "type":      "custom",
+          "tokenizer": "standard"
+        }
+      }
+    }
+  }
+}
+'
+curl -X POST "localhost:9200/my_index/_analyze" -H 'Content-Type: application/json' -d'
+{
+  "analyzer": "my_custom_analyzer",
+  "text": "Is this <b>déjà vu</b>?"
+}
+'
+
+
+
 curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
@@ -97,61 +220,186 @@ curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: appl
 }
 '
 
-
 curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
-    "source": "ctx._source.codes.remove(\"coderId\"); ctx._source.remove(\"codableBy\")",
+    "source": "ctx._source.computerCodes.remove(\"junk\")",
     "lang": "painless"
   },
   "query": {
     "bool": {
+      "filter": [{
+        "exists": {"field": "computerCodes.junk"}
+      }
+    ]
+    }
+  }
+}
+'
+
+curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
+{
+  "script": {
+    "source": "ctx._source.country = \"ir\"",
+    "lang": "painless"
+  },
+  "query": {
+    "bool": {
+      "filter": [{
+        "term": {"country": "uk"}
+      },
+      {"term": {"codableBy": "999"}}
+    ]
+    }
+  }
+}
+'
+
+
+curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
+{
+  "script": {
+    "source": "ctx._source.remove(\"codableBy\"); ctx._source.remove(\"codes\");",
+    "lang": "painless"
+  },
+  "query": {
+    "bool": {
+      "filter": [{
+        "exists": {"field": "codes.majorTopic"}
+      },
+      {"term": {"computerCodes.junk":"1"}}
+    ]
+    }
+  }
+}
+'
+curl -X POST "localhost:9200/maml/_delete_by_query" -H 'Content-Type: application/json' -d'
+{
+  "query": {
+    "bool": {
       "filter": {
-        "term": {"codes.majorTopic": "6"}
+        "term": {"country": "be"}
+      },
+      "must_not": {"exists":{"field": "misc.internalid"}}
+    }
+  }
+}
+'
+curl -X POST "localhost:9200/actors/_delete_by_query" -H 'Content-Type: application/json' -d'
+{
+  "query": {
+    "bool": {
+      "filter": {
+        "term": {"country": "dk"}
       }
     }
   }
 }
 '
 
-
-
-curl -XPUT 'localhost:9200/my_index?pretty' -H 'Content-Type: application/json' -d'
+curl -X POST "localhost:9200/_reindex" -H 'Content-Type: application/json' -d'
 {
-  "mappings": {
-    "_doc": {
-      "properties": {
-        "name": {
-          "properties": {
-            "first": {
-              "type": "text"
-            }
-          }
-        },
-        "user_id": {
-          "type": "keyword"
+  "source": {
+    "remote": {
+      "host": "http://linux02.uis.no:9200",
+      "username": "",
+      "password": ""
+    },
+    "index": "maml",
+    "query": {
+      "match_all": {}
+    }
+  },
+  "dest": {
+    "index": "maml"
+  }
+}
+'
+
+curl -X PUT "localhost:9200/maml/_settings" -H 'Content-Type: application/json' -d'
+{
+    "index" : {
+        "refresh_interval" : "-1"
+    }
+}
+'
+
+curl -X POST "localhost:9200/actors/doc/TcTHbmABVo8DrD4XxeQZ/_update" -H 'Content-Type: application/json' -d'
+{
+    "doc" : {
+      "partyNameSearchShort": ["SP","Sp","SPs","Sps"]
+    }
+}
+'
+curl -XPOST "localhost:9200/maml/doc/MsPHbmABVo8DrD4Xa-t8/_update" -H 'Content-Type: application/json' -d '{
+  "script": {
+    "lang": "painless",
+    "inline": "ctx._source.computerCodes.actors.removeAll(Collections.singleton(params.tag))",
+    "params": {
+      "tag": "P_702_p"
+    }
+  }
+}'
+
+curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
+{
+  "script": {
+    "lang": "painless",
+    "inline": "ctx._source.computerCodes.actors.removeAll(Collections.singleton(params.tag))",
+    "params": {
+      "tag": "P_702_p"
+    }
+  },
+  "query": {
+    "bool": {
+      "filter": [{
+        "match": {"computerCodes.actors": "P_702_p"}
+      }
+    ]
+    }
+  }
+}
+'
+curl -X POST "localhost:9200/maml/_update_by_query" -H 'Content-Type: application/json' -d'
+{
+  "script" : {"source": "ctx._source.doctype = \"Ekstra Bladet\""},
+  "query": {
+    "bool": {
+      "filter": [
+	{"term": {"country": "dk"}},
+	{"term": {"doctype": "EKS"}}]
+    }
+  }
+}
+'
+curl -X POST "localhost:9200/maml/_update_by_query" -H 'Content-Type: application/json' -d'
+{"size": 10,
+  "script": {
+  "source": "ctx._source.country = \"ir\"",
+  "lang": "painless"
+},
+"query": {
+    "function_score": {
+        "query": { "term": {"country": "no"} },
+        "random_score": {},
+        "boost_mode":"sum"
+    }
+}
+}
+'
+
+curl -X POST "localhost:9200/_update_by_query" -H 'Content-Type: application/json' -d'
+{   "size" : 10,
+  "script": {
+  "source": "ctx._source.country = \"ir\"",
+  "lang": "painless"
+},
+    "query": {
+        "function_score": {
+            "query": { "term": {"country": "no"} },
+            "random_score": {},
+            "boost_mode":"sum"
         }
-      }
     }
-  }
 }
 '
-curl -XPUT 'localhost:9200/maml/_mapping/doc?pretty' -H 'Content-Type: application/json' -d'
-{
-  "properties": {
-    "tokens":{
-      "properties":{
-        "token_ids" :{"type": "text", "index": false},
-        "lemmas" :{"type": "text", "index": false},
-        "upos_tags" :{"type": "text", "index": false},
-        "head_token_ids" :{"type": "text", "index": false},
-        "dep_rel" :{"type": "text", "index": false},
-        "exists" :{"type": "boolean"}
-      }
-    }
-  }
-}
-'
-
-curl -XPOST 'localhost:9200/_tasks/UzQMVh7bSzSteLCzZ2mTxA:4236608/_cancel?pretty'
-curl -XPOST 'localhost:9200/_tasks/_cancel?nodes=UzQMVh7bSzSteLCzZ2mTxA&actions=*byquery&pretty'

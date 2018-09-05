@@ -6,177 +6,18 @@
   <link href="/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-Xqcy5ttufkC3rBa8EdiAyA1VgOGrmel2Y+wxm4K3kI3fcjTWlDWrlnxyD6hOi3PF" crossorigin="anonymous">
   <script src="/js/js.cookie.js"></script>
   <script src="/js/survey.jquery.min.js"></script>
+  <script src="/js/custom/base.js"></script>
+  <script src="/js/custom/init.js"></script>
+  <script src="/js/custom/coderinfo.js"></script>
   <script type="text/javascript" charset="utf-8">
 
-  function QueryStringToJSON() {
-    var pairs = location.search.slice(1).split('&');
-
-    var result = {};
-    pairs.forEach(function(pair) {
-        pair = pair.split('=');
-        result[pair[0]] = decodeURIComponent(pair[1] || '');
-    });
-
-    return result;
-    }
-    var params = {};
-    params.query = QueryStringToJSON();
-    params.baseUrl = 'https://linux01.uis.no/api';
-    var themes = {
-       "cerulean": "//bootswatch.com/3/cerulean/bootstrap.min.css",
-       "cosmo": "//bootswatch.com/3/cosmo/bootstrap.min.css",
-       "cyborg": "//bootswatch.com/3/cyborg/bootstrap.min.css",
-       "darkly": "//bootswatch.com/3/darkly/bootstrap.min.css",
-       "flatly": "//bootswatch.com/3/flatly/bootstrap.min.css",
-       "journal": "//bootswatch.com/3/journal/bootstrap.min.css",
-       "lumen": "//bootswatch.com/3/lumen/bootstrap.min.css",
-       "paper": "//bootswatch.com/3/paper/bootstrap.min.css",
-       "readable": "//bootswatch.com/3/readable/bootstrap.min.css",
-       "sandstone": "//bootswatch.com/3/sandstone/bootstrap.min.css",
-       "simplex": "//bootswatch.com/3/simplex/bootstrap.min.css",
-       "slate": "//bootswatch.com/3/slate/bootstrap.min.css",
-       "solar": "//bootswatch.com/3/solar/bootstrap.min.css",
-       "spacelab": "//bootswatch.com/3/spacelab/bootstrap.min.css",
-       "superhero": "//bootswatch.com/3/superhero/bootstrap.min.css",
-       "united": "//bootswatch.com/3/united/bootstrap.min.css",
-       "yeti": "//bootswatch.com/3/yeti/bootstrap.min.css"
-    }
-    if(Cookies.get('themeName') != null) {
-        themeName = Cookies.get('themeName');
-
-    } else {
-      themeName = 'superhero'
-
-    }
-    $(function() {
-       var themesheet = $('<link href="' + themes[themeName] + '" rel="stylesheet" />');
-       themesheet.appendTo('head');
-       $('.theme-link').click(function() {
-          var themeurl = themes[$(this).attr('data-theme')];
-          themesheet.attr('href', themeurl);
-          Cookies.set('themeName', $(this).attr('data-theme'));
-       });
-    });
-
-// Various ajax calls
-params.ajax = {};
-params.ajax.survey = $.ajax({
-              type: "PUT",
-              url: params.baseUrl+"/survey",
-              contentType: "application/json",
-              data: '{"survey":"coderUpdate", "country": "coderUpdate"}',
-              success: function(response) {
-                    params.json = response;
-              },
-              error: function(){
-                alert("Server error: Survey could not be loaded");
-              }
-              });
-
-params.ajax.coders = $.ajax({
-                  type: "PUT",
-                  url: params.baseUrl+"/coders",
-                  contentType: "application/json",
-                  data: '{"country":"'+params.query.country+'"}',
-                  success: function(response) {
-                    if (response.aggregations) {
-                      params.coders = response.aggregations.coders.buckets.map(function (obj) {
-                        return obj.key;
-                      });
-                      params.coders.sort();
-                    }
-                  },
-                  error: function(){
-                    alert("Server error: List of coders could not be retrieved");
-                    }
-                  });
-
-params.ajax.codercount = function(query) { return $.ajax({
-                  type: "PUT",
-                  url: params.baseUrl+"/codercount",
-                  contentType: "application/json",
-                  data: JSON.stringify(query),
-                  async: false,
-                  success: function(response) {
-                    if (query.coderId != "999") {
-                      var coderstats = '<p>Coder '+query.coderId+':<br>'+response.coded+'/'+response.total+' documents coded. '+response.remaining+' ('+response.irRemaining+') remaining.</p>';
-                      $("#coderinfo").append(coderstats);
-                    } else {
-                      var coderstats = '<p>Coder '+query.coderId+':<br>'+response.total/2+' documents assigned as intercoder reliability documents</p>';
-                      $("#coderinfo").append(coderstats);
-                    }
-                  },
-                  error: function(){
-                    alert("Server error: Could not determine the number of remaining articles to code ");
-                  }
-              });
-            }
-
-params.submit = function (result) {
-      if (result.data["coderId-Comment"]) {
-        result.data.coderId[result.data.coderId.length-1] = result.data["coderId-Comment"];
-      }
-      var codes = result.data
-      codes.country = params.query.country;
-      if (codes.varNameComp) {
-        codes.varName = codes.varNameComp;
-      }
-      if (codes.minLengthComp) {
-        codes.minLength = codes.minLengthComp
-      }
-      alert(JSON.stringify(codes))
-      $.ajax({
-              type: "PUT",
-              url: params.baseUrl+"/admin/codable",
-              contentType: "application/json",
-              data: JSON.stringify(codes),
-              success: function(response) {
-                  if (response.timed_out === false || response.errors === false) {
-                    if (result.delete === true) {
-                      location.reload();
-                    } else {
-                    setPage();
-                    }
-                  } else {
-                    alert(JSON.stringify(response));
-                  }
-              },
-              error: function(){
-                alert("Network error");
-              }
-      });
-  }
-    function setPage() {
-      $('#coderinfo').empty();
-      Survey.Survey.cssType = "bootstrap";
-      Survey.defaultBootstrapCss.navigationButton = "btn btn-success";
-      params.ajax.coders
-      .then(() => {
-        $.each(params.coders, function(i, option) {
-          params.query.coderId = option;
-          params.ajax.codercount(params.query);
-        })
-        params.json.pages[0].elements[0].choices=params.coders
-        params.survey = new Survey.Model(params.json);
-        $("#surveyContainer").Survey({
-            model:params.survey,
-            css: params.css
-        });
-        params.survey.onComplete.add(params.submit);
-
-      })
-
-    }
     $(document).ready(function() {
-      params.ajax.survey.then(function(){
-        setPage();
-      })
+      cause.basefns.init("info");
     });
-
   </script>
 </head>
 <body>
-  <div class="container-fluid" style="width: 100vw;">
+  <div class="container-fluid" id="container" style="width: 100vw; opacity: 0;">
     <div class="dropdown">
        <button class="dropdown-toggle btn btn-primary" type="button" data-toggle="dropdown">Select a Theme<span class="caret"></span></button>
        <ul class="dropdown-menu">
