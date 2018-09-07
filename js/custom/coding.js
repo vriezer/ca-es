@@ -1,6 +1,6 @@
 cause.coding = function(){
   var count = {};
-  var marks = {};
+  var marks = false;
   var survey = {};
   var coders = {}
   var ajax = cause.ajax;

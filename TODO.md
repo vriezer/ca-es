@@ -12,3 +12,20 @@
 and/or capital letters
 - Create database initialization script, checking for existence of document
 and survey indices, and creating them when necessary.
+
+
+## Actor sentiment
+- Nested documents for each actor in an article
+  - actorId
+  - sentences [array]
+  - first mention (absolute)
+  - first mention (relative)
+  - number of occurences (= length of sentences array)
+- Once the analyses are done, the document is expanded with the following
+  - sentiment [array]
+  - subject/object [array]
+  - number of subject occurences
+  - number of object occurences
+  - average subject sentiment
+  - average object sentiment
+  - average overall sentiment
