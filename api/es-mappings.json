@@ -173,8 +173,18 @@ curl -XPUT 'localhost:9200/actors?pretty' -H 'Content-Type: application/json' -d
     }
 }
 '
-
-
+ // Creating data structure for actor searches
+ curl -X PUT "localhost:9200/maml/_mapping/doc" -H 'Content-Type: application/json' -d'
+ {
+   "properties": {
+     "computerCodes": {
+       "properties": {
+         "actorDetail":  { "type": "nested" }
+       }
+     }
+   }
+ }
+'
 
 
 

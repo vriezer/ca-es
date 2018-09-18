@@ -9,12 +9,19 @@ function cleanArticle(resp) { // Serve selected data to coders
   delete cleaned.reliabilityCodes;
   delete cleaned.misc;
   cleaned._id = resp.hits.hits[0]._id;
+  //######################################//
+  // computerCodes are not served because
+  // of issues with storing computerCodes
+  // as regular codes during coding
+  // Validation coding is not supported!
+  //#####################################//
+
   // Only serve computerCodes on uncoded articles
   // When (manual) codes already exist, by definition, it must be a recoding
   // and the original (manual) codes must be provided.
-  if (cleaned.computerCodes && !cleaned.codes) {
-    cleaned.codes = cleaned.computerCodes
-  }
+  // if (cleaned.computerCodes && !cleaned.codes) {
+  //   cleaned.codes = cleaned.computerCodes
+  // }
   return cleaned;
 }
 

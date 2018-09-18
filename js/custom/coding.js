@@ -8,8 +8,23 @@ cause.coding = function(){
   var url = cause.vars.url
   var query = cause.vars.query
   var colors = false;
+  var sentence = false;
 // Function to populate html with article content and update coded ids list and count
 function articleInit(doc) {
+  if (query.actorSentiment && doc.computerCodes) {
+    // Sampling a random actor, then a random sentence from that actor
+    var randomactor = Math.floor(Math.random() * doc.computerCodes.actorDetail.length);
+    var sentences = doc.computerCodes.actorDetail[randomactor].text;
+    var randomsentence = Math.floor(Math.random() * sentences.length);
+    doc.text = sentences[randomsentence]
+    sentence = doc.text;
+    doc.title = ""
+    doc.subtitle = ""
+    doc.teaser = ""
+    doc.preteaser = ""
+    doc.text = doc.text.replace(new RegExp(".*?HLTRUD(.*?)(\\s|$)", 'g'),
+      '<span class="btn-warning"> $1 </span>');
+  }
   $('#txt-count').empty(); // Clearing all elements
   $('#txt-meta').empty();
   $('#txt-title').empty();
@@ -150,6 +165,7 @@ function setCoding() {
           marks = survey.getQuestionByName("mark").marking
           markInit(marks);
         }
+        console.log(survey.data)
       })
       .then(() => {
         $('#container').animate({ // Eye-candy
@@ -180,6 +196,9 @@ function submit() {
         data.codes['marking_'+item.text] = marks;
       }
     });
+  }
+  if (sentence) {
+    data.codes.sentence = sentence
   }
   ajax("PUT","update",data)
     .done((res) => {
