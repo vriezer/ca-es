@@ -9,6 +9,7 @@ cause.coding = function(){
   var query = cause.vars.query
   var colors = false;
   var sentence = false;
+  var dep_rel = false;
 // Function to populate html with article content and update coded ids list and count
 function articleInit(doc) {
   if (query.actorSentiment && doc.computerCodes) {
@@ -18,12 +19,13 @@ function articleInit(doc) {
     var randomsentence = Math.floor(Math.random() * sentences.length);
     doc.text = sentences[randomsentence]
     sentence = doc.text;
+    dep_rel = doc.computerCodes.actorDetail[randomactor].dep_rel[randomsentence]
     doc.title = ""
     doc.subtitle = ""
     doc.teaser = ""
     doc.preteaser = ""
-    doc.text = doc.text.replace(new RegExp(".*?HLTRUD(.*?)(\\s|$)", 'g'),
-      '<span class="btn-warning"> $1 </span>');
+    doc.text = doc.text.replace(new RegExp("(.*?)HLTRUD(.*?)(\\s|$)", 'g'),
+      '$1 <span class="btn-warning"> $2 </span>');
   }
   $('#txt-count').empty(); // Clearing all elements
   $('#txt-meta').empty();
@@ -165,7 +167,6 @@ function setCoding() {
           marks = survey.getQuestionByName("mark").marking
           markInit(marks);
         }
-        console.log(survey.data)
       })
       .then(() => {
         $('#container').animate({ // Eye-candy
@@ -199,6 +200,7 @@ function submit() {
   }
   if (sentence) {
     data.codes.sentence = sentence
+    data.codes.dep_rel = dep_rel
   }
   ajax("PUT","update",data)
     .done((res) => {
