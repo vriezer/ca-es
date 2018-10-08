@@ -14,6 +14,34 @@ cause.info = function(){
     if (sv) {
       json = sv;
     }
+    $("#ir_delete").confirm({
+         confirm: function(button) {
+           var id = $("#countrySelect").find('option:selected').val()
+           query.irDelete = true;
+           ajax("DELETE","admin/irreset",query)
+             .done((res) => {
+                 if (res.failures.length === 0) {
+                   sleep(1100).then(() => {
+                       setInfo();
+                   });
+                   $('#container').animate({opacity: 0}, 100);
+                 } else {
+                   alert("Server error: Intercoder reliability codes not deleted successfully");
+                 }
+               })
+             .fail((res) => alert("Server error: Intercoder reliability codes not deleted successfully"))
+         },
+         cancel: function(button) {
+         },
+         confirmButton: "Yes",
+         cancelButton: "No",
+         post: false,
+         confirmButtonClass: "btn-danger",
+         cancelButtonClass: "btn-success",
+         dialogClass: "modal-dialog modal-lg",
+         text: "Are you sure you want to delete all intercoder reliability codings for country "+query.country.toUpperCase()+"?",
+         title: "Confirmation required", // Bootstrap classes for large modal
+     });
     ajax("PUT","coders",query)
       .done((res) => { if (res.aggregations) {
           coders = res.aggregations.coders.buckets.map(function (obj) {

@@ -7,6 +7,7 @@ const params = require('./controllers/params');
 const articleEdit = require('./routes/admin/article');
 const codingvars = require('./routes/admin/codingvars');
 const queue = require('./routes/admin/queue');
+const irreset = require('./routes/admin/irreset');
 const update = require('./routes/update');
 const coders = require('./routes/coders');
 const articleRead = require('./routes/article');
@@ -25,6 +26,9 @@ router.route('/admin/computervars').get(codingvars(params.computervars));
 
 // Putting/deleting articles in/from coder queue
 router.route('/admin/codable').put(queue);
+
+// Resetting IR articles/removing IR codes
+router.route('/admin/irreset').delete(irreset);
 
 // Update codings one article at a time
 router.route('/update').put(update);
