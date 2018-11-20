@@ -233,13 +233,30 @@ curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: appl
 curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
-    "source": "ctx._source.computerCodes.remove(\"junk\")",
+    "source": "ctx._source.computerCodes.remove(\"actorsDetail\")",
     "lang": "painless"
   },
   "query": {
     "bool": {
       "filter": [{
-        "exists": {"field": "computerCodes.junk"}
+        "exists": {"field": "computerCodes.actorsDetail"}
+      }
+    ]
+    }
+  }
+}
+'
+
+curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
+{
+  "script": {
+    "source": "ctx._source.remove(\"codes\"); ctx._source.remove(\"codableBy\")",
+    "lang": "painless"
+  },
+  "query": {
+    "bool": {
+      "filter": [{
+        "term": {"codableBy": "erik"}
       }
     ]
     }
@@ -264,6 +281,44 @@ curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: appl
   }
 }
 '
+
+curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
+{
+  "script": {
+    "source": "ctx._source.doctype = \"the guardian\"",
+    "lang": "painless"
+  },
+  "query": {
+    "bool": {
+      "filter": [
+      {
+        "term": {"doctype": "the guardian(london) (print)"}
+      }
+    ]
+    }
+  }
+}
+'
+
+curl -X POST "localhost:9200/_cluster/reroute?pretty" -H 'Content-Type: application/json' -d'
+{
+    "commands" : [
+        {
+          "move" : {
+                "index" : "maml", "shard" : 0,
+                "from_node" : "mml-1" , "to_node": "mml-3"
+          }
+        }
+    ]
+}
+'
+
+curl -X PUT "localhost:9200/maml/_settings" -H 'Content-Type: application/json' -d'
+{
+  "index.blocks.read_only_allow_delete": null
+}
+'
+
 
 
 curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
@@ -411,5 +466,11 @@ curl -X POST "localhost:9200/_update_by_query" -H 'Content-Type: application/jso
             "boost_mode":"sum"
         }
     }
+}
+'
+
+curl -X POST "localhost:9200/actors/doc/c_4PaGYBEF6OVnZOa8Od/_update?pretty" -H 'Content-Type: application/json' -d'
+{
+  "doc": { "function": "PartyLeader" }
 }
 '
