@@ -22,6 +22,7 @@ function articleInit(doc) {
 
       var randomactor = doc.computerCodes.actorsDetail[actors[Math.floor(Math.random() * actors.length)]];
     } else {
+      console.log(doc);
       var randomactor = doc.computerCodes.actorsDetail[Math.floor(Math.random() * doc.computerCodes.actorsDetail.length)];
     }
     if (typeof(randomactor) === 'undefined') {
