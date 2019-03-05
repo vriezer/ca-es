@@ -128,10 +128,10 @@ var code = (req) => {
   //only select articles that match specific variables or values.
   if (req.body.codingType != '0' && req.body.varName) {
     if (req.body.varVal) {
-      var term = {};
-      term[req.body.varName] = req.body.varVal
+      var wildcard = {};
+      wildcard[req.body.varName+'.keyword'] = req.body.varVal
       query.body.query.function_score.query.bool.filter.push(
-        {"term": term}
+        {"wildcard": wildcard}
       );
     } else {
       query.body.query.function_score.query.bool.filter.push(

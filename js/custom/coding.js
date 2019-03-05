@@ -9,23 +9,48 @@ cause.coding = function(){
   var query = cause.vars.query
   var colors = false;
   var sentence = false;
-  var dep_rel = false;
 // Function to populate html with article content and update coded ids list and count
 function articleInit(doc) {
-  if (query.actorSentiment && doc.computerCodes) {
+  if (query.survey.includes('sent')) {
+    sentence = {}
+    if (query.actorId) {
+      var actors = doc.computerCodes.actors
+        .map(x => x.map(y => y.includes(query.actorId)) // filter out only actors that have the relevant "actor Id" in their id strings
+        .includes(true)) // Reduce to a single true or false, even if an actor has multiple ids associated with it
+        .map((el, i) => {if (el) {return i}}) // convert to indices in original actor list
+        .filter(el => el !== undefined) // remove undefined values
+
+      var randomactor = doc.computerCodes.actorsDetail[actors[Math.floor(Math.random() * actors.length)]];
+    } else {
+      var randomactor = doc.computerCodes.actorsDetail[Math.floor(Math.random() * doc.computerCodes.actorsDetail.length)];
+    }
+    if (typeof(randomactor) === 'undefined') {
+      alert("No actors found, check actorId url parameter!")
+    }
     // Sampling a random actor, then a random sentence from that actor
-    var randomactor = Math.floor(Math.random() * doc.computerCodes.actorDetail.length);
-    var sentences = doc.computerCodes.actorDetail[randomactor].text;
-    var randomsentence = Math.floor(Math.random() * sentences.length);
-    doc.text = sentences[randomsentence]
-    sentence = doc.text;
-    dep_rel = doc.computerCodes.actorDetail[randomactor].dep_rel[randomsentence]
+    console.log(randomactor);
+    var randomsentence = Math.floor(Math.random() * randomactor.sentence_id.length);
+    var sentence_start = randomactor.sentence_start[randomsentence];
+    var sentence_end = randomactor.sentence_end[randomsentence];
+    var actor_rel_start = randomactor.actor_start[randomsentence] - sentence_start
+    var actor_rel_end = randomactor.actor_end[randomsentence] - sentence_start
+    var text = [];
+    text.push(doc.title,doc.subtitle,doc.preteaser,doc.teaser,doc.text,'. ')
+    text = text.filter(Boolean)
+      .join(". ")
+      .replace(/<.{0,20}?>/g, " ")
+      .replace(/(\. ){2,}/g, ". ")
+      .replace(/([!?.])\./g,'$1')
+      .replace(/\s+/g," ")
+    sentence.text = text.substring(sentence_start-1, sentence_end);
+    sentence.id = randomactor.sentence_id[randomsentence]
+    sentence.actorid = randomactor.ids
+/* Dep_rel is not stored, instead the start and end positions of the ud token being coded should be stored, along with the sentence id. These can be used later to relate the coding to both the metadata of the ud token, as well as the whole sentence in the udpipe output */
     doc.title = ""
     doc.subtitle = ""
     doc.teaser = ""
     doc.preteaser = ""
-    doc.text = doc.text.replace(new RegExp("(.*?)HLTRUD(.*?)(\\s|$)", 'g'),
-      '$1 <span class="btn-warning"> $2 </span>');
+    doc.text = sentence.text.replace(new RegExp("("+sentence.text.substring(actor_rel_start, actor_rel_end+1)+")", "g"),'<span class="btn-warning">$1</span>');
   }
   $('#txt-count').empty(); // Clearing all elements
   $('#txt-meta').empty();
@@ -198,9 +223,9 @@ function submit() {
       }
     });
   }
-  if (sentence) {
-    data.codes.sentence = sentence
-    data.codes.dep_rel = dep_rel
+  if (query.survey.includes('sent')) {
+    data.codes.sentence = sentence;
+    console.log(data.codes)
   }
   ajax("PUT","update",data)
     .done((res) => {

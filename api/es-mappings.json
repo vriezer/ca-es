@@ -33,6 +33,7 @@ curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
         "doc": {
             "properties" : {
                 "doctype" : { "type" : "keyword" },
+                "version" : { "type" : "keyword"},
                 "publication_date" : {"type":"date"},
                 "text":{"type":"text",
                         "analyzer": "standard_nolowercase",
@@ -77,17 +78,27 @@ curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
                           }},
                 "codableBy":{"type":"keyword"},
                 "codes":{"type":"object"},
+                "computerCodes": {
+                  "properties": {
+                    "actorsDetail":  { "type": "nested" }
+                  }
+                },
                 "reliabilityCodes": {"type": "nested"},
                 "byline":{"type":"text"},
                 "misc":{"type":"object"},
                 "country":{"type":"keyword"},
-                "tokens":{
+                "ud":{
                   "properties":{
-                    "token_ids" :{"type": "text", "index": false},
-                    "lemmas" :{"type": "text", "index": false},
-                    "upos_tags" :{"type": "text", "index": false},
-                    "head_token_ids" :{"type": "text", "index": false},
+                    "paragraph_id" :{"type": "short", "index": false},
+                    "sentence_id" :{"type": "short", "index": false},
+                    "token_id" :{"type": "short", "index": false},
+                    "lemma" :{"type": "text", "index": false},
+                    "upos" :{"type": "text", "index": false},
+                    "feats" :{"type": "text", "index": false},
+                    "head_token_id" :{"type": "short", "index": false},
                     "dep_rel" :{"type": "text", "index": false},
+                    "start" :{"type": "long", "index": false},
+                    "end" :{"type": "long", "index": false},
                     "exists" :{"type": "boolean"}
                   }
                 }
@@ -96,6 +107,20 @@ curl -XPUT 'localhost:9200/maml?pretty' -H 'Content-Type: application/json' -d'
     }
 }
 '
+
+// Old mapping for tokens:
+"tokens":{
+  "properties":{
+    "token_ids" :{"type": "text", "index": false},
+    "lemmas" :{"type": "text", "index": false},
+    "upos_tags" :{"type": "text", "index": false},
+    "head_token_ids" :{"type": "text", "index": false},
+    "dep_rel" :{"type": "text", "index": false},
+    "exists" :{"type": "boolean"}
+  }
+},
+
+
 // Mapping for survey
 curl -XPUT 'localhost:9200/surveys?pretty' -H 'Content-Type: application/json' -d'
 {
@@ -176,14 +201,40 @@ curl -XPUT 'localhost:9200/actors?pretty' -H 'Content-Type: application/json' -d
  // Creating data structure for actor searches
  curl -X PUT "localhost:9200/maml/_mapping/doc" -H 'Content-Type: application/json' -d'
  {
-   "properties": {
-     "computerCodes": {
-       "properties": {
-         "actorDetail":  { "type": "nested" }
-       }
-     }
-   }
+   "properties": {                "ud":{
+                     "properties":{
+                       "paragraph_id" :{"type": "short", "index": false},
+                       "sentence_id" :{"type": "short", "index": false},
+                       "token_id" :{"type": "short", "index": false},
+                       "lemma" :{"type": "text", "index": false},
+                       "upos" :{"type": "text", "index": false},
+                       "feats" :{"type": "text", "index": false},
+                       "head_token_id" :{"type": "short", "index": false},
+                       "dep_rel" :{"type": "text", "index": false},
+                       "start" :{"type": "long", "index": false},
+                       "end" :{"type": "long", "index": false},
+                       "exists" :{"type": "boolean"}
+                     }
+                   }}
  }
+'
+ // Removing articles with less than or equal to 30 words according to the .length fields
+
+ curl -X POST "localhost:9200/maml/_delete_by_query?pretty" -H 'Content-Type: application/json' -d'
+{
+    "query": {
+        "bool" : {
+            "filter" : {
+                "script" : {
+                    "script" : {
+                        "source": "doc[\"text.length\"].value+doc[\"title.length\"].value+doc[\"subtitle.length\"].value+doc[\"teaser.length\"].value+doc[\"preteaser.length\"].value <= 30",
+                        "lang": "painless"
+                     }
+                }
+            }
+        }
+    }
+}
 '
 
 
@@ -250,14 +301,15 @@ curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: appl
 curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
-    "source": "ctx._source.remove(\"codes\"); ctx._source.remove(\"codableBy\")",
+    "source": "ctx._source.computerCodes.remove(\"actors\"); ctx._source.computerCodes.remove(\"actorsDetail\")",
     "lang": "painless"
   },
   "query": {
     "bool": {
       "filter": [{
-        "term": {"codableBy": "erik"}
-      }
+        "exists": {"field": "computerCodes.actors"}
+      },
+      {"term": {"country": "uk"}}
     ]
     }
   }
@@ -339,23 +391,18 @@ curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: appl
 }
 '
 curl -X POST "localhost:9200/maml/_delete_by_query" -H 'Content-Type: application/json' -d'
-{
-  "query": {
-    "bool": {
-      "filter": {
-        "term": {"country": "be"}
-      },
-      "must_not": {"exists":{"field": "misc.internalid"}}
-    }
-  }
-}
+{"query":
+                       {"bool": {"filter":[
+                       {"range":{"publication_date":{"lt":"2000-01-01"}}}
+                       ]
+                       } }}
 '
 curl -X POST "localhost:9200/actors/_delete_by_query" -H 'Content-Type: application/json' -d'
 {
   "query": {
     "bool": {
       "filter": {
-        "term": {"country": "dk"}
+        "term": {"function": "Institution"}
       }
     }
   }
@@ -425,18 +472,81 @@ curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: appl
   }
 }
 '
-curl -X POST "localhost:9200/maml/_update_by_query" -H 'Content-Type: application/json' -d'
+
+curl -X POST "localhost:9200/maml/_update_by_query?pretty" -H 'Content-Type: application/json' -d'
 {
-  "script" : {"source": "ctx._source.doctype = \"Ekstra Bladet\""},
+  "script" : {"source": "ctx._source.country = \"dupe_no\""},
   "query": {
     "bool": {
       "filter": [
-	{"term": {"country": "dk"}},
-	{"term": {"doctype": "EKS"}}]
+	{"term": {"country": "no"}},
+  {"term": {"computerCodes._delete": "1"}},
+  {"term": {"version": "dupe_v5"}}]
     }
   }
 }
 '
+
+curl -X POST "localhost:9200/maml/_update_by_query?pretty" -H 'Content-Type: application/json' -d'
+{
+  "script" : {"source": "ctx._source.country = \"no\"; ctx._source.computerCodes.remove(\"_delete\")"},
+  "query": {
+    "bool": {
+      "filter": [
+	{"term": {"country": "dupe_no"}},
+  {"term": {"version": "dupe_v5"}}],
+  "must_not": [
+    {"term": {"computerCodes._delete": "1"}}
+  ]
+    }
+  }
+}
+'
+
+curl -X POST "localhost:9200/maml/_update_by_query?pretty" -H 'Content-Type: application/json' -d'
+{
+  "script" : {"source": "ctx._source.country = \"no\"; ctx._source.computerCodes.remove(\"_delete\"); ctx._source.computerCodes.remove(\"duplicates\")"},
+  "query": {
+    "bool": {
+      "filter": [
+	{"term": {"country": "dupe_no"}}],
+      "must_not": [
+        {"term": {"version": "dupe_v5"}}
+      ]
+    }
+  }
+}
+'
+curl -X POST "localhost:9200/maml/_update_by_query?pretty" -H 'Content-Type: application/json' -d'
+{
+  "script" : {"source": "ctx._source.country = \"no\"; ctx._source.computerCodes.remove(\"_delete\"); ctx._source.computerCodes.remove(\"duplicates\")"},
+  "query": {
+    "bool": {
+      "filter": [
+	{"term": {"country": "no"}},
+  {"exists": {"field": "computerCodes.duplicates"}}],
+      "must_not": [
+        {"term": {"version": "dupe_v5"}}
+      ]
+    }
+  }
+}
+'
+
+curl -X POST "localhost:9200/maml/_update_by_query?pretty" -H 'Content-Type: application/json' -d'
+{
+  "script" : {"source": "ctx._source.computerCodes.remove(\"actors\"); ctx._source.computerCodes.remove(\"actorsDetail\")"},
+  "query": {
+    "bool": {
+      "filter": [
+	{"term": {"country": "uk"}},
+  {"exists": {"field": "computerCodes.actors"}}]
+    }
+  }
+}
+'
+
+
 curl -X POST "localhost:9200/maml/_update_by_query" -H 'Content-Type: application/json' -d'
 {"size": 10,
   "script": {
