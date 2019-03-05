@@ -160,7 +160,7 @@ function setCoding() {
     })
     .fail(() => alert("Server error: List of coders could not be retrieved"))
   .then(() => {
-    if (!query.country || !query.coderId|| !query.survey || !query.length) {
+    if (!query.country || !query.coderId|| !query.survey) {
       alert("Url parameters missing, coder interface will not work!")
     } else if (!coders.includes(query.coderId)) {
       alert("Error: Coder id not found, please provide an existing coder id");
