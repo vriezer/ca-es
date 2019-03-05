@@ -38,12 +38,12 @@ exit 0
 
 # Use this command for a full-fleged backup of all data for a country
 #  elasticdump   --input=http://localhost:9200/maml   --output=/home/2917550/db_backup/no.master.esdump  --type=data   --headers='{"Content-Type": "application/json"}' --searchBody='{"query":{  "bool":{    "filter":[{      "term":{        "country":"no"        }      }]    }   } }'
-
-
-elasticdump \
-  --input=http://localhost:9200/maml \
-  --type=data \
-  --limit=1000 \
-  --fileSize = 500mb \
-  --output=$ \
-  | pigz --best > /home/2917550/data.json.gz
+# 
+#
+# elasticdump \
+#   --input=http://localhost:9200/maml \
+#   --type=data \
+#   --limit=1000 \
+#   --fileSize = 500mb \
+#   --output=$ \
+#   | pigz --best > /home/2917550/data.json.gz
