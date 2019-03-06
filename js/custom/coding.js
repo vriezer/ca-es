@@ -33,8 +33,12 @@ function articleInit(doc) {
     var randomsentence = Math.floor(Math.random() * randomactor.sentence_id.length);
     var sentence_start = randomactor.sentence_start[randomsentence];
     var sentence_end = randomactor.sentence_end[randomsentence];
-    var actor_rel_start = randomactor.actor_start[randomsentence] - sentence_start
-    var actor_rel_end = randomactor.actor_end[randomsentence] - sentence_start
+
+    // Keeping only actor_start and actor_end positions that fall within the range of sentence_start, sentence_end
+    var actor_start = randomactor.actor_start.filter(function(a){return a>=sentence_start&&a<=sentence_end})
+    var actor_end = randomactor.actor_end.filter(function(a){return a>=sentence_start&&a<=sentence_end})
+    var actor_rel_start = actor_start[0] - sentence_start
+    var actor_rel_end = actor_end[0] - sentence_start
     var text = [];
     text.push(doc.title,doc.subtitle,doc.preteaser,doc.teaser,doc.text,'. ')
     text = text.filter(Boolean)
