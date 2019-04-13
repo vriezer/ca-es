@@ -14,15 +14,6 @@
 					},
 					"codes": {
 						"properties": {
-							"actors": {
-								"type": "text",
-								"fields": {
-									"keyword": {
-										"type": "keyword",
-										"ignore_above": 256
-									}
-								}
-							},
 							"coderId": {
 								"type": "text",
 								"fields": {
@@ -87,15 +78,6 @@
 					},
 					"computerCodes": {
 						"properties": {
-							"_delete": {
-								"type": "text",
-								"fields": {
-									"keyword": {
-										"type": "keyword",
-										"ignore_above": 256
-									}
-								}
-							},
 							"actors": {
 								"type": "text",
 								"fields": {
@@ -147,15 +129,6 @@
 									"sentence_start": {
 										"type": "long"
 									},
-									"text": {
-										"type": "text",
-										"fields": {
-											"keyword": {
-												"type": "keyword",
-												"ignore_above": 256
-											}
-										}
-									},
 									"token_id": {
 										"type": "long"
 									}
@@ -171,15 +144,6 @@
 								}
 							},
 							"junk": {
-								"type": "text",
-								"fields": {
-									"keyword": {
-										"type": "keyword",
-										"ignore_above": 256
-									}
-								}
-							},
-							"junk2": {
 								"type": "text",
 								"fields": {
 									"keyword": {
@@ -474,72 +438,6 @@
 							}
 						},
 						"analyzer": "standard_nolowercase"
-					},
-					"tokens": {
-						"properties": {
-							"dep_rel": {
-								"type": "text",
-								"index": false
-							},
-							"exists": {
-								"type": "boolean"
-							},
-							"feats": {
-								"type": "text",
-								"fields": {
-									"keyword": {
-										"type": "keyword",
-										"ignore_above": 256
-									}
-								}
-							},
-							"head_token_id": {
-								"type": "long"
-							},
-							"head_token_ids": {
-								"type": "text",
-								"index": false
-							},
-							"lemma": {
-								"type": "text",
-								"fields": {
-									"keyword": {
-										"type": "keyword",
-										"ignore_above": 256
-									}
-								}
-							},
-							"lemmas": {
-								"type": "text",
-								"index": false
-							},
-							"paragraph_id": {
-								"type": "long"
-							},
-							"sentence_id": {
-								"type": "long"
-							},
-							"token_id": {
-								"type": "long"
-							},
-							"token_ids": {
-								"type": "text",
-								"index": false
-							},
-							"upos": {
-								"type": "text",
-								"fields": {
-									"keyword": {
-										"type": "keyword",
-										"ignore_above": 256
-									}
-								}
-							},
-							"upos_tags": {
-								"type": "text",
-								"index": false
-							}
-						}
 					},
 					"ud": {
 						"properties": {
