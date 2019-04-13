@@ -5,7 +5,6 @@ var index = params.index;
 module.exports = (req, res) => {
   var countQuery = {
     "index": index,
-    "type": "doc",
     "body": {
       "query": {
         "bool": {
@@ -27,7 +26,6 @@ module.exports = (req, res) => {
   };
   var codedQuery = {
     "index": index,
-    "type": "doc",
     "body": {
       "query": {
         "bool": {
@@ -49,7 +47,6 @@ module.exports = (req, res) => {
   };
   var irQuery = {
     "index": index,
-    "type": "doc",
     "body": {
       "query": {
         "bool": {

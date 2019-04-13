@@ -29,7 +29,6 @@ module.exports = (req, res) => {
   var finished = { title: 'No more articles to code', preteaser:'',teaser:'',subtitle:'',text:'',_id:'' };
   var coderQuery = {
     "index": index,
-    "type": "doc",
     "body": {
       "query": {
         "function_score" : {
@@ -97,7 +96,7 @@ module.exports = (req, res) => {
   })
   .then(resp => client.search(coderQuery))
   .then(resp => {
-        if (resp.hits.total > 0) {
+        if (resp.hits.total.value > 0) {
           res.json(cleanArticle(resp))
         } else {
           res.json(finished);
