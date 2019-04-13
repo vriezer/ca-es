@@ -1,2 +1,1 @@
 "{\"maml\":{\"settings\":{\"index\":{\"number_of_shards\":\"5\",\"analysis\":{\"analyzer\":{\"standard_nolowercase\":{\"type\":\"custom\",\"char_filter\":[\"html_strip\"],\"tokenizer\":\"standard\"}}},\"number_of_replicas\":\"0\"}}}}"
-hallo
