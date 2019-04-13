@@ -97,7 +97,7 @@ module.exports = (req, res) => {
   })
   .then(resp => client.search(coderQuery))
   .then(resp => {
-        if (resp.hits.total > 0) {
+        if (resp.hits.total.value > 0) {
           res.json(cleanArticle(resp))
         } else {
           res.json(finished);
