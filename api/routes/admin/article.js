@@ -4,6 +4,7 @@ var index = params.index;
 module.exports = (req,res) => {
   client.get({
     index: index,
+    type: 'doc',
     id: req.body._id
   })
   .then(resp => {

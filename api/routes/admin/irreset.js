@@ -4,6 +4,7 @@ var index = params.index;
 var irClear = (country) => {
   return {
      "index": index,
+     "type": 'doc',
      "body": {
        "script": {
          "source": "ctx._source.remove(\"reliabilityCodes\"); ctx._source.remove(\"codableBy\")"

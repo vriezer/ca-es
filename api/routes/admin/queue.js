@@ -15,7 +15,7 @@ var bulk = (req, resp, qtyCoder) => {
   req.body.coderId.forEach(function(coder, i){
     var idslice = ids.slice(qtyCoder*i,qtyCoder*i+qtyCoder);
     idslice.forEach(function(id){
-      bulk.body.push({update: { _index: index, _id: id } });
+      bulk.body.push({update: { _index: index, _type: 'doc', _id: id } });
       bulk.body.push({ doc: { codableBy: coder}});
     });
   });
@@ -26,6 +26,7 @@ var bulk = (req, resp, qtyCoder) => {
 var clear = (country,id) => {
   return {
      "index": index,
+     "type": 'doc',
      "body": {
        "script": {
          "source": "ctx._source.remove(\"codableBy\")"
@@ -60,6 +61,7 @@ var clear = (country,id) => {
 var recode = (req) => {
         var query = {
     "index": index,
+    "type": "doc",
     "refresh": true,
     "body": {
       "script": {
@@ -86,6 +88,7 @@ var recode = (req) => {
 var code = (req) => {
   var query = {
     "index": index,
+    "type": "doc",
     "body": {
       "_source": false,
       "size": req.body.qty,
