@@ -183,8 +183,8 @@ function setCoding() {
           if (res.codes) {
             params.codes = res.codes;
           }
-          // Maximum length of id list is 180, with a refresh_interval in ES of 180s
-          if (query.ids.length > 179) {
+          // Maximum length of id list is 90, with a refresh_interval in ES of 180s
+          if (query.ids.length > 89) {
             query.ids.shift();
           }
           // Setting article elements
