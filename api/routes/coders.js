@@ -5,7 +5,7 @@ var index = params.index;
 module.exports = (req, res) => {
   var query = {
     "index": index,
-    "type": "doc",
+    "type": "_doc",
     "body": {
       "size": 0,
       "query": {

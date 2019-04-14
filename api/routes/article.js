@@ -29,7 +29,7 @@ module.exports = (req, res) => {
   var finished = { title: 'No more articles to code', preteaser:'',teaser:'',subtitle:'',text:'',_id:'' };
   var coderQuery = {
     "index": index,
-    "type": "doc",
+    "type": "_doc",
     "body": {
       "query": {
         "function_score" : {

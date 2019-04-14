@@ -6,7 +6,7 @@ module.exports = {
   put: function(req, res) {
     client.get({
       index: 'surveys',
-      type: 'doc',
+      type: "_doc",
       id: req.body.survey
     })
     .then(resp => res.json(JSON.parse(resp._source.json)))
@@ -17,7 +17,7 @@ module.exports = {
       req.body.json = JSON.stringify(req.body.json);
       client.index({
         index: 'surveys',
-        type: 'doc',
+        type: "_doc",
         id: req.body.survey,
         body: {
           "country": req.body.country,
@@ -30,7 +30,7 @@ module.exports = {
   delete: function(req, res) {
       client.delete({
         index: 'surveys',
-        type: 'doc',
+        type: "_doc",
         id: req.body.survey
     })
     .then(resp => res.json(resp))
