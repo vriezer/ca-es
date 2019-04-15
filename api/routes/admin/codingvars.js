@@ -8,7 +8,7 @@ module.exports = type => {
       index: index
     })
     .then(resp => {
-      resp = Object.keys(resp[index].mappings._doc.properties[type].properties)
+      resp = Object.keys(resp[index].mappings.properties[type].properties)
       .map(function(e) {return type+'.' + e})
       resp.forEach(function(name,i){
         resp[i] = {"name": name}
