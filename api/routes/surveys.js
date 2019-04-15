@@ -5,7 +5,7 @@ var index = params.index;
 module.exports = (req, res) => {
   client.search({
     "index": "surveys",
-    "type": "_doc",
+    "type": "doc",
     "body": {
       "_source" : false,
       "from" : 0,
