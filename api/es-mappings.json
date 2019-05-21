@@ -143,7 +143,7 @@ curl -XPUT 'localhost:9200/surveys?pretty' -H 'Content-Type: application/json' -
 curl -XPUT 'localhost:9200/actors?pretty' -H 'Content-Type: application/json' -d'
 {
     "settings" : {
-        "number_of_shards" : 2,
+        "number_of_shards" : 1,
         "number_of_replicas": 0,
         "analysis": {
           "analyzer": {
@@ -156,44 +156,48 @@ curl -XPUT 'localhost:9200/actors?pretty' -H 'Content-Type: application/json' -d
         }
     },
     "mappings" : {
-        "doc": {
-            "properties" : {
-                "function" : {"type":"keyword"},
-                "partyId" : {"type":"keyword"},
-                "actorId" : {"type":"keyword"},
-                "ministryId" : {"type":"keyword"},
-                "country" : {"type":"keyword"},
-                "firstName": {"type": "text",
-                              "analyzer": "standard_nolowercase"},
-                "lastName": {"type": "text",
-                              "analyzer": "standard_nolowercase"},
-                "middleNames": {"type": "text",
-                              "analyzer": "standard_nolowercase"},
-                "ministerName": {"type": "text",
-                              "analyzer": "standard_nolowercase"},
-                "startDate": {"type":"date"},
-                "endDate": {"type":"date"},
-                "ministerSearch": {"type": "text",
-                              "analyzer": "standard_nolowercase"},
-                "partyNameEn" : {"type": "text",
-                              "analyzer": "standard_nolowercase"},
-                "partyFamilyId" : {"type":"keyword"},
-                "partyFamilyShort" : {"type":"keyword"},
-                "partyFamilyName" :  {"type":"keyword"},
-                "partyCmpId":  {"type":"keyword"},
-                "partyName" :  {"type": "text",
-                              "analyzer": "standard_nolowercase"},
-                "partyNameShort":  {"type": "text",
-                              "analyzer": "standard_nolowercase"},
-                "partyNameSearch" :  {"type": "text",
-                              "analyzer": "standard_nolowercase"},
-                "partyNameSearchShort" :  {"type": "text",
-                              "analyzer": "standard_nolowercase"},
-                "searchAnd" :  {"type": "text",
-                              "analyzer": "standard_nolowercase"},
-                "searchAndNot" :  {"type": "text",
-                              "analyzer": "standard_nolowercase"}
-            }
+        "properties" : {
+          "actorId": {"type":"keyword"},
+          "constituency": {"type":"keyword"},
+          "country": {"type":"keyword"},
+          "country_id": {"type":"keyword"},
+          "endDate": {"type":"date"},
+          "firstName": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "function": {"type":"keyword"},
+          "gender": {"type":"keyword"},
+          "lastName": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "level": {"type":"keyword"},
+          "middleNames": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "ministerName": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "ministerSearch": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "ministryId": {"type":"keyword"},
+          "notFollowedBy": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "notPrecededBy": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "parlPeriod": {"type":"keyword"},
+          "partyCmpId": {"type":"keyword"},
+          "partyFamilyId": {"type":"keyword"},
+          "partyFamilyName": {"type":"keyword"},
+          "partyFamilyShort": {"type":"keyword"},
+          "partyId": {"type":"keyword"},
+          "partyName": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "partyNameEn": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "partyNameSearch": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "partyNameSearchShort": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "partyNameShort": {"type": "text",
+                        "analyzer": "standard_nolowercase"},
+          "startDate": {"type":"date"},
+          "yearOfBirth": {"type":"keyword"}
         }
     }
 }
@@ -301,15 +305,14 @@ curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: appl
 curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
-    "source": "ctx._source.computerCodes.remove(\"actors\"); ctx._source.computerCodes.remove(\"actorsDetail\")",
+    "source": "ctx._source.computerCodes.remove(\"actors\"); ctx._source.computerCodes.remove(\"actorsDetail\"); ctx._source.computerCodes.remove(\"actorDetail\")",
     "lang": "painless"
   },
   "query": {
     "bool": {
       "filter": [{
         "exists": {"field": "computerCodes.actors"}
-      },
-      {"term": {"country": "uk"}}
+      }
     ]
     }
   }
@@ -319,15 +322,15 @@ curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: appl
 curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
-    "source": "ctx._source.country = \"ir\"",
+    "source": "ctx._source.codes.majorTopic = \"93\"",
     "lang": "painless"
   },
   "query": {
     "bool": {
       "filter": [{
-        "term": {"country": "uk"}
+        "term": {"country": "no"}
       },
-      {"term": {"codableBy": "999"}}
+      {"term": {"codes.majorTopic": "34"}}
     ]
     }
   }
@@ -358,7 +361,7 @@ curl -X POST "localhost:9200/_cluster/reroute?pretty" -H 'Content-Type: applicat
         {
           "move" : {
                 "index" : "maml", "shard" : 0,
-                "from_node" : "mml-1" , "to_node": "mml-3"
+                "from_node" : "mml-3" , "to_node": "mml-2"
           }
         }
     ]
@@ -382,20 +385,26 @@ curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: appl
   "query": {
     "bool": {
       "filter": [{
-        "exists": {"field": "codes.majorTopic"}
+        "exists": {"field": "codes"}
       },
-      {"term": {"computerCodes.junk":"1"}}
+      {"term": {"country":"uk"}}
     ]
     }
   }
 }
 '
-curl -X POST "localhost:9200/maml/_delete_by_query" -H 'Content-Type: application/json' -d'
-{"query":
-                       {"bool": {"filter":[
-                       {"range":{"publication_date":{"lt":"2000-01-01"}}}
-                       ]
-                       } }}
+curl -X POST "localhost:9200/actors/_delete_by_query?pretty" -H 'Content-Type: application/json' -d'
+{
+  "query": {
+    "bool": {
+      "filter": [
+      {
+        "exists": {"field": "partyName"}
+      }
+    ]
+    }
+  }
+}
 '
 curl -X POST "localhost:9200/actors/_delete_by_query" -H 'Content-Type: application/json' -d'
 {
@@ -539,7 +548,6 @@ curl -X POST "localhost:9200/maml/_update_by_query?pretty" -H 'Content-Type: app
   "query": {
     "bool": {
       "filter": [
-	{"term": {"country": "uk"}},
   {"exists": {"field": "computerCodes.actors"}}]
     }
   }

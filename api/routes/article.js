@@ -5,7 +5,7 @@ var index = params.index;
 // Cleaning function for articles
 function cleanArticle(resp) { // Serve selected data to coders
   var cleaned = resp.hits.hits[0]._source;
-  delete cleaned.codableBy;
+  // delete cleaned.codableBy; Serving codableBy, because of sentence coding
   delete cleaned.reliabilityCodes;
   delete cleaned.misc;
   cleaned._id = resp.hits.hits[0]._id;

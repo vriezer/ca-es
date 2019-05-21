@@ -30,7 +30,17 @@ function articleInit(doc) {
     }
     // Sampling a random actor, then a random sentence from that actor
     console.log(randomactor);
-    var randomsentence = Math.floor(Math.random() * randomactor.sentence_id.length);
+    // Serve the same sentence to everybody when article is intercoder reliability
+    if (doc.codableBy === '999') {
+      if(query.actorId) {
+        var randomactor = doc.computerCodes.actorsDetail[actors[0]];
+      } else {
+        var randomactor = doc.computerCodes.actorsDetail[0];
+      }
+      var randomsentence = 0;
+    } else {
+      var randomsentence = Math.floor(Math.random() * randomactor.sentence_id.length);
+    }
     var sentence_start = randomactor.sentence_start[randomsentence];
     var sentence_end = randomactor.sentence_end[randomsentence];
 
