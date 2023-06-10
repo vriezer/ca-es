@@ -62,6 +62,8 @@ var recode = (req) => {
         var query = {
     "index": index,
     "type": "_doc",
+    "slices": 1,
+    "timeout": "4m",
     "refresh": true,
     "body": {
       "script": {
@@ -70,7 +72,7 @@ var recode = (req) => {
       },
       "query": {
         "bool": {
-          "filter": {}
+          "filter": [{"term":{"country":req.body.country}}]
         }
       }
     }
@@ -78,9 +80,9 @@ var recode = (req) => {
   if (req.body.varVal) {
     var term = {};
     term[req.body.varName] = req.body.varVal
-    query.body.query.bool.filter = {"term" : term};
+    query.body.query.bool.filter.push({"term" : term});
   } else {
-    query.body.query.bool.filter = {"exists" : { "field" : req.body.varName }}
+    query.body.query.bool.filter.push({"exists" : { "field" : req.body.varName }})
   }
   return query;
 };

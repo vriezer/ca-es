@@ -340,14 +340,14 @@ curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: appl
 curl -XPOST 'localhost:9200/maml/_update_by_query?pretty' -H 'Content-Type: application/json' -d'
 {
   "script": {
-    "source": "ctx._source.doctype = \"the guardian\"",
+    "source": "ctx._source.doctype = \"the sun\"",
     "lang": "painless"
   },
   "query": {
     "bool": {
       "filter": [
       {
-        "term": {"doctype": "the guardian(london) (print)"}
+        "term": {"doctype": "the sun (england) (print)"}
       }
     ]
     }
@@ -399,20 +399,20 @@ curl -X POST "localhost:9200/actors/_delete_by_query?pretty" -H 'Content-Type: a
     "bool": {
       "filter": [
       {
-        "exists": {"field": "partyName"}
+        "exists": {"field": "country"}
       }
     ]
     }
   }
 }
 '
-curl -X POST "localhost:9200/actors/_delete_by_query" -H 'Content-Type: application/json' -d'
+curl -X POST "localhost:9200/maml/_delete_by_query" -H 'Content-Type: application/json' -d'
 {
   "query": {
     "bool": {
-      "filter": {
-        "term": {"function": "Institution"}
-      }
+      "filter": [{
+        "term": {"country": "be"}
+      },{"term": {"update": 1}}]
     }
   }
 }
